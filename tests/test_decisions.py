@@ -31,7 +31,7 @@ class Decisions(Wire, unittest.TestCase):
         self.call('apply',EX[5]|self.version())
         req = EX[6]|self.version()
         with (self.root/'product/metrics.md').open('a') as f:
-            f.write('\n## Ещё одна заметка\n')
+            f.write('\n## Another note\n')
         self.call('resolve',req,3)
         self.assertTrue(self.call('pending')['questions'])
 
@@ -68,7 +68,7 @@ class Decisions(Wire, unittest.TestCase):
             self.access[right] = original
         source = self.root/'inputs/owner.md'
         source.chmod(0o600)
-        source.write_text('## Основание отозвано\n')
+        source.write_text('## Evidence withdrawn\n')
         self.assertFalse(self.call('assemble',ASK,3)['packet']['decisions'])
         self.assertTrue(self.call('pending')['questions'])
 
@@ -79,7 +79,7 @@ class Decisions(Wire, unittest.TestCase):
         self.assertEqual(self.response['status'],'unchanged')
         source = self.root/'inputs/sources.md'
         source.chmod(0o600)
-        source.write_text(source.read_text().replace('На странице выбран web','Фильтр изменён'))
+        source.write_text(source.read_text().replace('The page selects web','Filter changed'))
         packet = self.call('assemble',ASK,3)['packet']
         self.assertTrue(packet['decisions'])
         self.assertFalse(self.call('pending')['questions'])
@@ -96,9 +96,9 @@ class Decisions(Wire, unittest.TestCase):
         source = self.root/'inputs/owner.md'
         original = source.read_bytes()
         source.chmod(0o600)
-        source.write_text('## Иное основание\n')
+        source.write_text('## Other evidence\n')
         replacement = self.choice | self.version() | dict(group_id='replace',choice='c5',evidence=[],
-            rule=self.choice['rule'] | dict(id='alternate',value='Каждый день имеет один вес'))
+            rule=self.choice['rule'] | dict(id='alternate',value='Give each day equal weight'))
         self.call('resolve',replacement,3)
         source.write_bytes(original)
         self.assertEqual(len(self.call('assemble',ASK)['packet']['decisions']),1)
@@ -108,7 +108,7 @@ class Decisions(Wire, unittest.TestCase):
         rows = {i:dict(kind='decision',id=i,question_id='q',rule_id='r',applies_to='weekly')
                 for i in ('first','second')}
         rows.update(q=dict(kind='question',id='q'),r=dict(kind='claim',id='r',applies_to='weekly'))
-        data = packet_for(rows,'web','Что выбрать?','weekly',{},None)
+        data = packet_for(rows,'web','Which should we choose?','weekly',{},None)
         self.assertFalse(data['packet']['decisions'])
         self.assertFalse(data['packet']['claims'])
         self.assertIn('q',data['_issues'])

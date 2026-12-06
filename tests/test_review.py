@@ -5,7 +5,7 @@ from tests.test_cli import EX, Wire
 class Review(Wire, unittest.TestCase):
     def test_navigation_inherits_sources_across_new_plan(self):
         self.approve(EX[2])
-        item = dict(path='product/index.md',heading='Сводка',text='закрытая выдержка')
+        item = dict(path='product/index.md',heading='Summary',text='private excerpt')
         batch = EX[4] | self.version() | dict(additions=[item],records=[],questions=[])
         self.call('validate',batch,2)
         item['purpose']='navigation'
@@ -20,7 +20,7 @@ class Review(Wire, unittest.TestCase):
         self.blind()
         path = self.root/'inputs/sources.md'
         path.chmod(0o600)
-        path.write_text(path.read_text().replace('На странице выбран web','Новый фильтр'))
+        path.write_text(path.read_text().replace('The page selects web','New filter'))
         rows = {r['id']:r for r in self.snapshot()['records']}
         self.assertEqual(rows['c4']['freshness'],'stale')
         self.assertNotIn('text',rows['e4'])

@@ -1,53 +1,53 @@
-# Передача подборки
+# Hand off a knowledge packet
 
-## Когда применять
+## When to use
 
-Когда человек или другой навык должен продолжить анализ по локальным знаниям, в том числе после решения владельца.
+Use when a person or another skill will continue analysis from local knowledge, including after an owner decision.
 
-## Входы
+## Inputs
 
-Точный вопрос, область, назначение, адресат с текущими разрешениями и результат assemble.
+Exact question, scope, purpose, recipient with current permissions and the `assemble` result.
 
-## Шаги
+## Steps
 
-1. Проверь соответствие выбранных ID вопросу, область и назначение каждого решения. За их пределами оставь выбор открытым. При недостатке доступных оснований объясни, какой вывод пока невозможен.
-2. Сверь структурированный packet и Markdown. Разреши каждый definition.text_ref по id в fragments. В старой подборке текст может находиться прямо в definition.text. Если ссылка не разрешается, сообщи о неполноте. Перенеси coverage.cannot_verify в ответ своими словами. Отдельно объясни границы проверки каждой исходной записи и полноты данных. Если этих сведений нет, вынеси пробел явно. В обеих формах должны сохраниться определения и альтернативы, применимость с обоснованием, версии доступных источников, дата проверки, ограничения, вопросы и решения. Не убирай существенную оговорку ради краткости.
-3. При наличии решения отдели его область и статус от текущей реализации. Исторический вопрос в карточке может быть закрыт более поздним решением. Без применимого решения оставь выбор открытым.
-4. В разрешённом канале передай весь JSON ответа без усечения и Markdown из него без изменений. Не создавай файлы и не отправляй материалы наружу без соответствующего разрешения. Отдельно поясни, что можно использовать, что меняется при другом выборе и какую проверку или ответ человека ещё нужно получить.
+1. Check that selected IDs answer the question. Check each decision's scope and purpose. Leave choices open outside those limits. Explain which conclusions lack accessible evidence.
+2. Compare the structured packet with its Markdown. Resolve each `definition.text_ref` by ID in `fragments`. Older packets may store `definition.text` directly. Report unresolved references as gaps. Restate `coverage.cannot_verify` in your own explanation. Address verification of individual source records and data completeness separately. Flag missing coverage. Both formats must retain definitions, alternatives, applicability and reasons, accessible source versions, verification date, limitations, questions and decisions. Keep material caveats even in brief answers.
+3. Separate each decision's scope and status from current implementation. A later decision may settle a historical question on a card. Without an applicable decision leave the choice open.
+4. Through an authorized channel deliver the complete, untruncated JSON response and its unchanged Markdown. File creation and external sharing each require permission. Separately explain what the recipient can use, what changes under another choice and which check or human answer is still needed.
 
-## Результат
+## Result
 
-Получатель может восстановить ход вывода по разрешённым основаниям и продолжить работу без исходного диалога.
+The recipient can reconstruct the reasoning from authorized evidence and continue without the original conversation.
 
-## Проверка
+## Verification
 
-Сверь доставленное с ответом ядра, включая статус и issues. Если доставка не наблюдалась, укажи это. Не называй локальный снимок живой проверкой.
+Compare delivery with the core response, including status and `issues`. Disclose unobserved delivery. Describe a local snapshot as such and reserve live verification for direct checks.
 
-## Когда остановиться
+## When to stop
 
-При расхождении форм, усечении, отсутствии безопасного канала или прав не объявляй передачу завершённой. При существенной неопределённости передай разрешённую частичную подборку с открытым вопросом и остановись до выбора правила.
+Withhold completion if formats disagree, content is truncated, or permissions or a safe channel are missing. For material uncertainty provide the authorized partial packet with the open question and wait for a rule choice.
 
-## Самопроверка ответа
+## Check the answer
 
-Перед передачей вызови check-answer с теми же правами. В context повтори тело assemble без общей оболочки v и access. В conclusions перечисли выводы. Для каждого заполни следующие поля.
+Before delivery call `check-answer` with the same permissions. In `context` repeat the assemble body without the common envelope fields `v` and `access`. Populate `conclusions` as follows.
 
-- Для каждого размеченного вывода выбери одну запись k из packet.knowledge. Скопируй text из k.text без изменений, включая переносы строк. Передай level=k.level, knowledge_ids=[k.id] и все k.claim_ids в claim_ids. Это обязательно для размеченных утверждений, применимых правил владельца и утверждений с размеченным закрытием. Даже для записей одного уровня создай отдельные выводы. При неизвестном исполнении сохрани также все относящиеся к запросу следствия определения.
-- Для старого утверждения без разметки укажи один ID в claim_ids и опусти level и knowledge_ids. В text передай полное определение из fragments по definition.text_ref или из старого definition.text. Если есть литеральное value, возьми его.
-- status принимает fact для текущего проверенного утверждения или применимого решения, conditional для вывода при явном условии и unknown при нехватке сведений. У размеченного вывода status=unknown тогда и только тогда, когда level=unknown. При открытом споре, открытом условии или неполной видимости плана либо реестра не ставь fact. Сужение плана не разрешает прежний спор. Скажи, что вывод ограничен доступными материалами.
-- evidence содержит точное объединение ID всех оснований этих утверждений и связанных условий, включая закрытые условия и историю обновлений. Узкого списка из одной записи knowledge может быть недостаточно. В uncertainties включи ID всех связанных открытых условий. Покрой каждое открытое условие хотя бы одним выводом.
-- В limitations передай ровно следующие строки без изменений и дополнений. Включи ограничения утверждений, coverage.cannot_verify, impact связанных открытых вопросов и открытых условий, а также missing_proof этих условий.
+- For each labeled conclusion select one record `k` in `packet.knowledge`. Copy `k.text` exactly into `text`, including line breaks. Pass `level=k.level`, `knowledge_ids=[k.id]` and all `k.claim_ids` in `claim_ids`. This is mandatory for labeled claims, applicable owner rules and claims with labeled closures. Keep separate conclusions even at the same level. Retain every relevant consequence of the definition when implementation is unknown.
+- For an unlabeled legacy claim give one ID in `claim_ids` and omit `level` and `knowledge_ids`. Copy the full definition into `text` from fragments via `definition.text_ref` or from legacy `definition.text`. Use literal `value` when present.
+- Set `status` to `fact` for a current verified claim or applicable decision, `conditional` for an explicit condition and `unknown` for insufficient information. For labeled conclusions use `status=unknown` if and only if `level=unknown`. Never use fact with an open dispute, open condition or incomplete visibility of the plan or register. Narrowing a plan leaves earlier disputes unresolved. Explain limits imposed by available materials.
+- Set `evidence` to the exact union of evidence IDs for these claims and related conditions, including closed conditions and update history. A single knowledge record may list only a subset. Include all related open condition IDs in `uncertainties`. Cover each open condition in at least one conclusion.
+- In `limitations` include exactly the original strings for claim limitations, `coverage.cannot_verify`, the `impact` of related open questions and open conditions, and those conditions' `missing_proof`. Add or change nothing.
 
-Свои пояснения и пересказы оставь в отдельном ответе. Если нужный вывод отсутствует в подборке или разметка ошибочна, назови пробел и предложи уточнение при следующем сборе. Не выдавай такую фразу за проверенную. При изменениях пересобери подборку и повтори проверку. При пустой подборке сообщи, что проверяемый ответ недоступен.
+Keep explanations and paraphrases separate. For missing conclusions or incorrect labels identify the gap and suggest a correction at the next collection. Withhold verification for such statements. After changes reassemble and check again. For an empty packet explain that no verifiable answer is available.
 
-## Независимая проверка смысла
+## Independently check meaning
 
-Выполни второй проход даже при valid=true и text_match=exact. Код проверил совпадение формулировок с записями и формальные связи. В записи возможна ошибка, а в пересказе может исчезнуть условие. Проверку можно провести в том же диалоге. Если разрешено привлечь отдельного читателя, дай ему только вопрос и доступный получателю пакет без черновика, с правами только на чтение. После самостоятельного разбора дай ему черновик для сопоставления.
+Run a second pass even with `valid=true` and `text_match=exact`. Software checked wording against records and formal links. Records can be wrong and paraphrases can lose conditions. You can check in the same conversation. If a separate reader is authorized, first provide only the question and recipient-visible packet with read-only access. Share the draft for comparison after the independent analysis.
 
-1. Отложи черновик ответа и готовые уровни. По вопросу и доступным первичным фрагментам из подборки самостоятельно восстанови прямые условия и их последствия. Для каждого следствия испытай контрпример. Если вместо фрагмента доступна только ссылка или пересказ, укажи предел проверки.
-2. Для каждой существенной границы восстанови исход при равенстве отдельно по определению и по проверяемой реализации. Найди конкретный оператор или различающее наблюдение. Проверь версию и охват. Сверь решение с областью и назначением. Назови только те пробелы, которые ещё остаются.
-3. Разбей свободный ответ, включая первую фразу и рекомендации, на отдельные тезисы. Для каждого укажи основание, условие и один из трёх итогов проверки.
-   - **Следует из основания.** Покажи фрагмент и ход вывода. Сохрани условие в формулировке.
-   - **Противоречит основанию.** Назови расхождение и исправь тезис. Например, «строго раньше» исключает равенство, а «не позднее» включает его.
-   - **Недостаточно оснований.** Убери утверждение или обозначь гипотезу. Назови недостающее свидетельство.
-4. Сопоставь восстановленные выводы с разметкой. Верни пропущенные следствия и условия. Если текст источника и код расходятся, покажи оба исхода с основаниями. Если спор касается только исполнения, прямо ответь на вопрос об определении.
-5. Повторно сверь исправленный текст. Если изменился набор оснований или оговорок, снова вызови check-answer. Явно отдели дословно сверенные записи от своего пересказа. Не объявляй пересказ проверенным программой. При передаче кратко сообщи, что сверено, где остались расхождения и какое свидетельство или решение их устранит. Отдельно обозначь невозможность независимой сверки там, где для неё не хватило материалов.
+1. Set aside the draft and labels. Reconstruct direct conditions and consequences from the question and accessible primary fragments in the packet. Test each consequence with a counterexample. State limits when only a link or paraphrase is available.
+2. For each material boundary reconstruct equality outcomes separately under the definition and the implementation being checked. Identify a specific operator or distinguishing observation. Check version and coverage. Match decisions to scope and purpose. List only remaining gaps.
+3. Split the free-form answer, including opening and recommendations, into individual claims. Give each a basis, condition and verdict.
+   - **Supported.** Show the fragment and reasoning. Keep the condition in the wording.
+   - **Contradicted.** Name the discrepancy and correct it. For example, “strictly earlier” excludes equality while “no later than” includes it.
+   - **Insufficient evidence.** Remove the claim or mark it as a hypothesis. Name the missing evidence.
+4. Compare reconstructed conclusions with labels. Restore omitted consequences and conditions. If wording and code disagree, show both outcomes with evidence. Answer the definition directly when only implementation is disputed.
+5. Recheck the corrected text. Repeat `check-answer` if evidence or caveats changed. Distinguish verbatim matches from paraphrases. Never claim software verified a paraphrase. At handoff summarize checks, remaining disagreements and what evidence or decision would settle them. Identify any points where missing materials prevented independent review.

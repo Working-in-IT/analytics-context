@@ -1,5 +1,5 @@
 {
   "name": "analytics-context",
-  "version": "0.6.0",
-  "description": "Локальная база знаний для аналитики. Сбор оснований, согласование спорных определений и передача контекста."
+  "version": "0.6.1",
+  "description": "Build a local analytics knowledge base, trace claims to sources, and share definitions and open questions with other agents."
 }

@@ -268,15 +268,15 @@ def _report(ctx, group, copy_id=None):
     result = dict(state="conflict", observed=token, affected=group["ids"], targets=[],
                   dependencies=[dict(path=p, before=group["dependencies"][p], actual=_sha(v))
                                 for p, v in deps.items()],
-                  next="Сохраните нужные версии, сверьте все цели и подтвердите текущее состояние. "
-                       "Недостающие изменения внесите новой группой.")
+                  next="Save the versions you need, compare all targets and confirm the current state. "
+                       "Apply any missing changes in a new group.")
     for i, (t, pair) in enumerate(zip(group["targets"], pairs)):
         saved, actual = pair["saved"], pair["actual"]
         published = actual == t["planned"]
         row = dict(id=t["id"], path=t["path"], before=_sha(t["before"]),
                    planned=_sha(t["planned"]), actual=_sha(actual),
                    displaced=_sha(saved) if saved != t["planned"] else None,
-                   difference="Опубликовано" if published else "Проверьте текущую версию")
+                   difference="Published" if published else "Check the current version")
         if saved:
             row["copy_id"] = f"saved-{i}"
             row["saved"] = _sha(saved)

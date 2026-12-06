@@ -1,8 +1,8 @@
-# Учебный магазин
+# Sample store
 
-## S1. Код оформления
+## S1. Checkout code
 
-Фрагмент обработчика в псевдокоде.
+Handler pseudocode.
 
 ```text
 if checkout.state == "created" and capture.succeeded:
@@ -10,21 +10,21 @@ if checkout.state == "created" and capture.succeeded:
     emit("checkout_paid", checkout.id, capture.time)
 ```
 
-Повтор после перехода в paid пропускается. Доставка сообщения может повториться.
+The handler ignores retries once the state is paid. A message may be delivered more than once.
 
-## S2. Контракт событий v1
+## S2. Event contract v1
 
-checkout_created содержит checkout_id, created_at и channel. checkout_paid содержит checkout_id и paid_at. У обоих есть event_id. Время действия в UTC. Повтор доставки сохраняет event_id. Успешный ответ на создание оформления ещё не говорит об оплате.
+checkout_created contains checkout_id, created_at and channel. checkout_paid contains checkout_id and paid_at. Both include event_id. Event times are in UTC. Retries retain the same event_id. A successful checkout creation response does not establish payment.
 
-## S3. Преобразование в дневную витрину
+## S3. Daily aggregation
 
-После удаления дублей по event_id выбираем первое создание и первую успешную оплату на checkout_id. К созданиям присоединяем оплаты слева по этому ключу. Оставляем channel=web. Группируем по дате создания в Europe/Moscow. checkouts считает все оформления, paid_checkouts учитывает оплату между созданием и концом того же местного дня. В [выгрузке](weekly/daily.csv) одна строка на день. Регламент догрузки опоздавших событий неизвестен.
+Deduplicate by event_id. Take the first creation and the first successful payment per checkout_id. Left join payments to creations on that key. Keep channel=web. Group by creation date in Europe/Moscow. checkouts counts all checkouts. paid_checkouts counts those paid from creation up to, but excluding, the next local midnight. The [export](weekly/daily.csv) has one row per day. The backfill schedule for late events is unknown.
 
-## S4. Карточка BI «Оплата оформлений»
+## S4. BI widget “Checkout payment”
 
-На странице выбран web, дополнительных фильтров карточки нет, роль видит весь веб-магазин. Неделя с понедельника по дате создания, Europe/Moscow. Выражение `SUM(paid_checkouts) * 1.0 / NULLIF(SUM(checkouts), 0)`. Контроль (материал недоступен) содержит исходные компоненты. Паспорт (материал недоступен) фиксирует время и полноту обоих срезов.
+The page selects web. The widget has no additional filters. The role can see the entire web store. Weeks start on Monday and use the creation date in Europe/Moscow. The expression is `SUM(paid_checkouts) * 1.0 / NULLIF(SUM(checkouts), 0)`. The reconciliation sheet (unavailable) contains the underlying components. The data notes (unavailable) record the timing and completeness of both snapshots.
 
-## S5. Сохранённый SQL «Конверсия за неделю», сентябрь
+## S5. Saved SQL “Weekly conversion”, September
 
 ```sql
 SELECT date_trunc('week', date) AS week_start,
@@ -33,8 +33,8 @@ FROM daily_web
 GROUP BY 1
 ```
 
-Назначение старого запроса неизвестно.
+The purpose of the old query is unknown.
 
-## S6. Решение владельца метрики от 26.10.2026
+## S6. Metric owner decision dated 26.10.2026
 
-«Для недельного отчёта каждое оформление имеет одинаковый вес. Если клиент начал оформление в 23:58 и оплатил в 00:02 следующего дня, он входит только в знаменатель. Возвраты отдельно». См. словарь (материал недоступен).
+“For the weekly report, give each checkout equal weight. If a customer starts checkout at 23:58 and pays at 00:02 the next day, count that checkout only in the denominator. Handle refunds separately.” See the glossary (unavailable).

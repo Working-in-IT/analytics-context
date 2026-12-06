@@ -11,13 +11,13 @@ class PublicKnowledge(Wire, unittest.TestCase):
         self.approve(EX[2])
         batch = deepcopy(EX[4]) | self.version()
         claim = next(r for r in batch['records'] if r['id']=='c4')
-        claim['knowledge'] = [dict(level='derived',text='Уникальныймаркер',
-                                   reasoning='Проверкаследствия',evidence=['e4'])]
+        claim['knowledge'] = [dict(level='derived',text='UniqueMarker',
+                                   reasoning='InferenceCheck',evidence=['e4'])]
         self.call('apply',batch)
         for cache in (False,True):
             if cache:
                 self.call('rebuild',dict(run_id='idx') | self.version())
-            for term in ('Уникальныймаркер','Проверкаследствия'):
+            for term in ('UniqueMarker','InferenceCheck'):
                 hits=self.call('search',dict(query=term,scope='web'))['candidates']
                 self.assertIn('c4',[r['id'] for r in hits])
         data=self.call('assemble',ASK|dict(ids=['c4']),code=3)

@@ -1,56 +1,106 @@
 # Analytics Context
 
-Плагин помогает агенту собрать локальную базу знаний для аналитики и передать её другому агенту. Он сохраняет определения метрик, связи между сущностями, источники, противоречия и решения владельца. Знания остаются в привычных папках проекта, служебные записи и поисковый индекс хранятся в `.analytics-context/`.
+Give the next analyst or agent a starting point. Analytics Context records what a metric means, where the definition came from, which rules an owner approved, and what still needs checking. It follows your existing folder structure and keeps its history and search index in `.analytics-context/`.
 
-[Скачать 0.6.0](https://github.com/Working-in-IT/analytics-context/releases/download/v0.6.0/analytics-context-0.6.0.zip) · [Команды CLI](docs/cli.md) · [Windows](docs/windows.md) · [Сборка и тесты](docs/development.md)
+The guides and CLI are in English. The agent can interview you and answer in your language. It preserves original quotes and follows the language of your workspace when writing notes.
 
-## Установка в Codex
+[Install from ZIP](#install-from-zip) · [CLI reference](docs/cli.md) · [Windows](docs/windows.md) · [Development and tests](docs/development.md)
 
-Нужны Codex CLI с поддержкой плагинов и Python 3.11+ с SQLite FTS5 и поддержкой сериализации. Выполните команды и откройте новый чат в папке проекта.
+## Install in Codex
+
+Use a recent Codex CLI with `codex plugin` support, Git, and Python 3.11+ with SQLite FTS5 and serialization. Run `codex login` if you are signed out. No Python packages or separate database server are required.
+
+macOS is the tested platform. Windows support targets local NTFS and still needs native verification. Read the [Windows precautions](docs/windows.md) before writing. Start with a disposable folder outside cloud sync.
 
 ```sh
-codex plugin marketplace add Working-in-IT/analytics-context --ref v0.6.0
+codex plugin marketplace add Working-in-IT/analytics-context --ref v0.6.1
 codex plugin add analytics-context@analytics-context-local
 codex plugin list
 ```
 
-Если каталог с именем `analytics-context-local` уже зарегистрирован, сначала проверьте, откуда он подключён. Чтобы использовать распакованный ZIP без Git, в первой команде замените имя репозитория и параметр версии на полный путь к распакованной папке.
+Look for Analytics Context in the list. If the marketplace already exists, see [Updating](#updating). Start a new chat after installation.
 
-Один комплект предназначен для macOS и Windows. На macOS проверены установка в Codex CLI, чтение, запись и учебный сценарий. На Windows реализована работа с локальной NTFS. Нативные испытания и перенос между системами ещё предстоят. На Windows начните с копии вне синхронизируемых папок и прочитайте [ограничения записи](docs/windows.md).
+## Try it in an empty folder
 
-## Первый запуск
+Create a small shop example. Run one of the following blocks in a location where you can create a new folder.
 
-Начните с копии проекта и укажите, что агенту можно читать. Например, если в проекте есть папки `inputs` и `product`, отправьте такой запрос.
+**macOS Terminal**
 
-> Помоги собрать контекст для аналитика интернет-магазина. Начни с недельного отчёта об оплате. Можно читать inputs и product и показывать их содержимое мне. Посмотри, что уже есть, уточни недостающее и предложи план. До согласования ничего не записывай.
+```sh
+mkdir shop-demo && cd shop-demo
+mkdir inputs product
+echo 'Weekly payment rate is the mean of daily payment rates.' > inputs/report.md
+echo 'The dashboard guide defines weekly payment rate as total paid checkouts divided by total checkouts for the week.' > inputs/dashboard.md
+echo '# Shop metrics' > product/metrics.md
+codex
+```
 
-Агент покажет источники, места для дополнений и разрешённые действия. Проверьте, какие пути обозначают конкретные файлы, а какие включают будущие файлы каталога. После согласования агент дополнит базу и соберёт нерешённые вопросы. Решения по спорным бизнес-правилам подтверждаются отдельно.
+**Windows PowerShell**
 
-В другом чате можно попросить подготовить контекст по уже собранной базе.
+```powershell
+mkdir shop-demo
+cd shop-demo
+mkdir inputs, product
+'Weekly payment rate is the mean of daily payment rates.' | Set-Content -Encoding ascii inputs/report.md
+'The dashboard guide defines weekly payment rate as total paid checkouts divided by total checkouts for the week.' | Set-Content -Encoding ascii inputs/dashboard.md
+'# Shop metrics' | Set-Content -Encoding ascii product/metrics.md
+codex
+```
 
-> Как считается доля оплат за неделю? Что написано в документации, что подтверждено кодом и что выбрал владелец отчёта? Укажи основания и ограничения. Работай только на чтение.
+If Codex asks whether you trust the folder, verify that it is the demo you just created. Allow workspace writes for the collection step. If you resume a session, check that it still has workspace write access.
 
-Например, виджет может делить недельные суммы, а владелец конкретного отчёта выбрать среднее дневных долей. База сохраняет обе формулы и назначение решения. Для одного отчёта можно согласовать несколько названий.
+**1. Ask for a plan.** Paste this into Codex.
 
-## Навыки
+> Use Analytics Context to prepare the weekly payment rate definition for me, the shop analyst. You may read inputs/report.md, inputs/dashboard.md and product/metrics.md and show their contents to me. Propose a plan to record both definitions, their sources and any unresolved choice in product/metrics.md and the local plugin state. Keep inputs unchanged. Show the exact plan for approval before writing anything.
 
-| Навык | Назначение |
-|---|---|
-| `analytics-setup` | Осмотр папки, интервью, план и согласование доступа |
-| `analytics-collect` | Сбор и обновление знаний, источников и открытых вопросов |
-| `analytics-review` | Сопоставление вариантов и запись решения владельца |
-| `analytics-context` | Подбор контекста для задачи и проверка оснований ответа |
+Check the paths and the proposed changes. A directory ending in a slash includes future files. Answer any questions. If the scope is right, reply in the same chat.
 
-Агент различает прямые сведения, логические следствия, проверенную реализацию, утверждённые правила и неизвестное. Проверка CLI сверяет текст с записями базы. Смысл пересказа и качество источников требуют отдельной проверки.
+> I approve the exact plan you just showed. Save it and collect the context now. Leave the choice of formula open.
 
-## Другие клиенты
+**2. Inspect the result.** Look for an update to `product/metrics.md` and a hidden `.analytics-context/` folder. Approving collection does not settle the business rule.
 
-В комплекте есть манифест Claude Code. Для установки из локальной копии добавьте каталог через `claude plugin marketplace add <путь>` и выполните `claude plugin install analytics-context@analytics-context-local`. Эта интеграция в текущей версии отдельно не проверялась.
+**3. Test a fresh chat.** Exit Codex and run `codex` again in the same folder. Paste this request.
 
-Для клиентов с поддержкой Agent Skills копируйте нужные папки из [plugin/skills](plugin/skills) целиком, включая scripts и references. Агент с доступом к запуску процессов может использовать [JSON CLI](docs/cli.md) напрямую.
+> Use Analytics Context in read-only mode. What does weekly payment rate mean for this shop? You may read the saved plugin state, inputs/report.md, inputs/dashboard.md and product/metrics.md and share the evidence with me. Explain both definitions, what could make them differ and what still needs a decision. Do not change any files.
 
-## Данные и обновление
+The answer should cite both documents. The report weights days equally. The dashboard formula gives more weight to days with more checkouts. Neither document establishes what the running code does or which rule the owner approved.
 
-Работайте в доверенной папке одного владельца. Человек или процесс с прямым доступом к файлам может прочитать историю и обойти ограничения CLI. Содержимое, передаваемое агенту, обрабатывается по правилам его клиента и провайдера. Не добавляйте секреты и не публикуйте рабочую базу.
+If the agent cannot find the skills, check `codex plugin list` and reopen Codex. For Python errors, ask the agent to run the bundled `ac.pyz doctor` and report the interpreter and SQLite checks. A passing runtime check alone does not verify workspace permissions.
 
-Перед обновлением завершите записи, закройте редакторы и сохраните копию всей папки вместе со скрытым служебным каталогом. Обновите все клиенты. При переходе со старых версий первое новое утверждение плана меняет формат служебного состояния. Для отката сохраните новые ручные правки и восстановите совместимые копии базы и плагина.
+## Use it on your project
+
+Start in a copy. Name the product, the question, the audience and the sources you can share. Ask the agent to inspect the folder and suggest what to investigate first. Review permissions before approving. Other work can continue while disputed definitions await a decision.
+
+| Skill | When to use it |
+| --- | --- |
+| `analytics-setup` | Interview the owner, inspect the folder and agree on a plan. |
+| `analytics-collect` | Gather or refresh evidence and record gaps. |
+| `analytics-review` | Compare alternatives and record an owner's decision for a specific use. |
+| `analytics-context` | Prepare a source-backed handoff for another chat or analyst. |
+
+The agent distinguishes documented claims, inferences, verified implementation, approved rules and unknowns. Exact text checks cannot establish that a paraphrase is true. Review consequential decisions yourself.
+
+Use a trusted, single-owner folder. Anyone with direct file access can read history and bypass CLI restrictions. Your agent provider may process material you share. Keep secrets out and exclude the working knowledge base from public repositories.
+
+## Install from ZIP
+
+Download the [0.6.1 ZIP](https://github.com/Working-in-IT/analytics-context/releases/download/v0.6.1/analytics-context-0.6.1.zip) and [SHA256SUMS](https://github.com/Working-in-IT/analytics-context/releases/download/v0.6.1/SHA256SUMS). Compare the digest using `shasum -a 256` or PowerShell `Get-FileHash` on the ZIP. Extract it to a permanent location. From the directory containing `ac.pyz` and `plugin/`, run the following commands. This replaces the Git installation step.
+
+```sh
+codex plugin marketplace add .
+codex plugin add analytics-context@analytics-context-local
+codex plugin list
+```
+
+For another agent that supports skills, copy the complete skill directories from [plugin/skills](plugin/skills), including scripts and references. The top-level `skills/` directory is for development. A Claude Code manifest is included, but this release has not been tested in Claude Code. Clients that can run processes can also use the [JSON CLI](docs/cli.md).
+
+## Updating
+
+Stop writes, close editors and back up the whole workspace, including hidden state. Update all readers and writers together. Approving a new plan can migrate older state. To roll back, save subsequent manual edits and restore matching workspace and plugin versions.
+
+Run `codex plugin marketplace list` and check the source. If you are replacing your previous Analytics Context installation, remove that plugin and its dedicated marketplace, then repeat the install steps for the new tag or ZIP. Leave unrelated marketplaces intact.
+
+```sh
+codex plugin remove analytics-context@analytics-context-local
+codex plugin marketplace remove analytics-context-local
+```

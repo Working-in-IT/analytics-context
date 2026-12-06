@@ -11,8 +11,8 @@ import unittest
 BASE = Path(__file__).resolve().parents[1]
 APP = Path(os.environ.get('AC_TEST_APP', BASE/'core')).resolve()
 EX = json.loads((BASE/'tests/expected/contract.json').read_text())
-ASK = dict(ids=['weekly'], scope='web', question='Какое определение использовать для отчёта?',
-           applies_to='недельный отчёт')
+ASK = dict(ids=['weekly'], scope='web', question='Which definition should the report use?',
+           applies_to='weekly report')
 
 
 class Wire:
@@ -67,7 +67,7 @@ class Wire:
     def owner(self):
         card = self.root/'product/metrics.md'
         with card.open('a') as f:
-            f.write('\n## Заметка к следующей проверке\nПроверить поздние оплаты\n')
+            f.write('\n## Next review\nCheck late payments\n')
         self.fixture('reveal')
         self.call('apply',EX[5] | self.version())
         self.assertTrue(self.call('pending')['questions'])
@@ -75,14 +75,14 @@ class Wire:
         self.call('resolve',self.choice)
         self.call('resolve',self.choice)
         self.assertEqual(self.response['status'],'unchanged')
-        self.assertIn('Проверить поздние оплаты',card.read_text())
+        self.assertIn('Check late payments',card.read_text())
         self.call('rebuild',dict(run_id='index') | self.version())
 
 
 class Public(Wire, unittest.TestCase):
     def test_public_roundtrip(self):
         self.blind()
-        self.assertIn('weekly',[c['id'] for c in self.call('search',dict(query='оплата',scope='web'))['candidates']])
+        self.assertIn('weekly',[c['id'] for c in self.call('search',dict(query='payment',scope='web'))['candidates']])
         partial = self.call('assemble',ASK,3)
         self.assertTrue(partial['packet']['questions'])
         self.assertIn('q1',str(self.response['issues']))
@@ -92,11 +92,11 @@ class Public(Wire, unittest.TestCase):
         final = self.call('assemble',ASK)
         self.assertTrue(final['packet']['decisions'])
         for data in (partial,final):
-            for term in ('c4','c5','e4','e5','Назначение старого SQL неизвестно'):
+            for term in ('c4','c5','e4','e5','The purpose of the old SQL is unknown'):
                 self.assertIn(term,data['markdown'])
                 self.assertIn(term,str(data['packet']))
         self.assertIn('rule.weekly.weight',final['markdown'])
-        self.assertFalse(self.call('assemble',ASK|dict(applies_to='иной отчёт'),3)['packet']['decisions'])
+        self.assertFalse(self.call('assemble',ASK|dict(applies_to='another report'),3)['packet']['decisions'])
 
     def test_invalid_version_and_exit_codes(self):
         self.call('bad-private-value',code=2)
@@ -126,12 +126,12 @@ class Public(Wire, unittest.TestCase):
         for key in ('read','share'):
             self.access = full | {key:['inputs/sources.md','product/']}
             for op,body,code in [('inspect',dict(view='current'),0),('pending',{},0),
-                   ('search',dict(query='оплата',scope='web'),0),('assemble',ASK,3),
+                   ('search',dict(query='payment',scope='web'),0),('assemble',ASK,3),
                    ('validate',self.batch,2),('apply',self.batch,2),('resolve',self.choice,2),
                    ('recover',dict(run_id='r2',group_id='g3',plan_id=self.choice['plan_id']),2),
                    ('rebuild',dict(run_id='i',plan_id=self.choice['plan_id'],expected='x'),2)]:
                 self.call(op,body,code)
-                for hidden in ('owner.md','rule.weekly.weight','Возвраты','product/metrics.md'):
+                for hidden in ('owner.md','rule.weekly.weight','refunds','product/metrics.md'):
                     self.assertNotIn(hidden,str(self.response),op)
             self.call('assemble',ASK|dict(ids=['e6']),2)
             denied = self.response

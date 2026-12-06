@@ -29,7 +29,7 @@ def probe():
         finally:
             db.close()
         backend = {"darwin": "darwin", "win32": "windows-ntfs"}.get(sys.platform, "unsupported")
-        return dict(version="0.6.0", platform=sys.platform, backend=backend, workspace_checked=False,
+        return dict(version="0.6.1", platform=sys.platform, backend=backend, workspace_checked=False,
                     executable=sys.executable, python=sys.version.split()[0],
                     sqlite=sqlite3.sqlite_version, utc=True, fts5=True, sqlite_roundtrip=True)
     except (ImportError, AttributeError, ValueError, OSError):

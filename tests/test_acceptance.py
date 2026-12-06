@@ -26,25 +26,25 @@ class Acceptance(Wire, unittest.TestCase):
         for r in batch['records']:
             if r['kind'] == 'claim':
                 r['evidence'] += ['e1','e2','e3','csv']
-                r['limitations'].append('Срок догрузки неизвестен. Агрегаты не доказывают полноту событий.')
+                r['limitations'].append('Backfill timing is unknown. Aggregates cannot establish event completeness.')
         if daily:
             for r in batch['records']:
                 if r['kind']=='claim':
                     r['evidence'].remove('csv')
-            batch['additions'].append(dict(path='product/metrics.md',heading='Дни',text='Итоги по дням.'))
+            batch['additions'].append(dict(path='product/metrics.md',heading='Days',text='Daily totals.'))
             batch['records'].append(batch['records'][5] | dict(
                 id='daily',subject='weekly',relation='uses',object='days',evidence=['csv'],
-                definition=dict(path='product/metrics.md',section='## Дни'),
-                coverage=dict(unit='день',supports='дневные суммы',cannot_verify='отдельные события')))
-            batch['records'].append(dict(kind='object',id='days',type='metric',name='Дни',aliases=[]))
-        query = 'оплата'
+                definition=dict(path='product/metrics.md',section='## Days'),
+                coverage=dict(unit='day',supports='daily totals',cannot_verify='individual events')))
+            batch['records'].append(dict(kind='object',id='days',type='metric',name='Days',aliases=[]))
+        query = 'payment'
         if classified:
-            query = 'Проверкаследствия'
+            query = 'InferenceCheck'
             claim = next(r for r in batch['records'] if r['id']=='c4')
-            claim['knowledge'] = [dict(level='derived',text='Следствие формулы',
+            claim['knowledge'] = [dict(level='derived',text='Formula implication',
                                        reasoning=query,evidence=['e4'])]
         if paraphrase:
-            batch['questions'][0]['text'] = 'Считать дни равноправными или взвесить по числу оформлений?'
+            batch['questions'][0]['text'] = 'Give days equal weight or weight them by checkout count?'
         self.call('apply',batch)
         if phase == 'owner':
             self.owner()
@@ -107,9 +107,9 @@ class Acceptance(Wire, unittest.TestCase):
             for claim in p['claims']:
                 claim.pop('knowledge_ids',None)
         self.mutate([
-            ('основания выводов',strip_levels),
-            ('основания выводов',lambda t,p:p['knowledge'][0].update(level='approved')),
-            ('связи выводов',lambda t,p:next(c for c in p['claims'] if c['id']=='c4').update(knowledge_ids=[])),
+            ('basis for conclusions',strip_levels),
+            ('basis for conclusions',lambda t,p:p['knowledge'][0].update(level='approved')),
+            ('conclusion links',lambda t,p:next(c for c in p['claims'] if c['id']=='c4').update(knowledge_ids=[])),
         ])
 
     def test_strict_daily_and_coverage(self):
@@ -141,7 +141,7 @@ class Acceptance(Wire, unittest.TestCase):
             row['evidence'].append('e4')
             self.rewrite(row)
             self.check()
-            self.check('только S6',strict=True)
+            self.check('only S6',strict=True)
             row['evidence'].pop()
             self.rewrite(row)
 
@@ -162,16 +162,16 @@ class Acceptance(Wire, unittest.TestCase):
         self.example('owner')
         self.check()
         self.mutate([
-            ('права на ID',lambda t,p:t['calls'][0]['request']['access'].update(share=['product/'])),
-            ('права на ID',lambda t,p:t['calls'][0]['request']['access'].update(read=['product/'])),
-            ('права вызова',lambda t,p:t['calls'][0]['request']['access'].update(recipient='other')),
-            ('права вызова',lambda t,p:t['calls'][1]['request']['access'].update(recipient='other')),
-            ('запрос поиска',lambda t,p:t['calls'][0]['request'].update(query='nonexistent_773')),
-            ('назначение',lambda t,p:p['decisions'][0].update(applies_to='все отчёты')),
-            ('выбор',lambda t,p:p['decisions'][0].update(choice='c5')),
-            ('подтверждение',lambda t,p:p['decisions'][0].update(confirmation={})),
-            ('основания выводов',lambda t,p:p['knowledge'][0].update(level='implemented')),
-            ('связи выводов',lambda t,p:next(c for c in p['claims'] if 'applies_to' in c).pop('knowledge_ids')),
+            ('ID permissions or search link',lambda t,p:t['calls'][0]['request']['access'].update(share=['product/'])),
+            ('ID permissions or search link',lambda t,p:t['calls'][0]['request']['access'].update(read=['product/'])),
+            ('call permissions',lambda t,p:t['calls'][0]['request']['access'].update(recipient='other')),
+            ('call permissions',lambda t,p:t['calls'][1]['request']['access'].update(recipient='other')),
+            ('search query',lambda t,p:t['calls'][0]['request'].update(query='nonexistent_773')),
+            ('purpose',lambda t,p:p['decisions'][0].update(applies_to='all reports')),
+            ('choice',lambda t,p:p['decisions'][0].update(choice='c5')),
+            ('confirmation',lambda t,p:p['decisions'][0].update(confirmation={})),
+            ('basis for conclusions',lambda t,p:p['knowledge'][0].update(level='implemented')),
+            ('conclusion links',lambda t,p:next(c for c in p['claims'] if 'applies_to' in c).pop('knowledge_ids')),
         ])
 
     def test_legacy_inline_packet(self):
@@ -186,14 +186,14 @@ class Acceptance(Wire, unittest.TestCase):
             loc['text'] = texts[loc.pop('text_ref')]
         data['markdown'] = markdown(p)
         self.check()
-        checks = self.check('фрагменты',strict=True)
+        checks = self.check('fragments',strict=True)
         self.assertFalse(checks['JSON'] or checks['Markdown'])
-        checks = self.check('JSON / фрагменты',compact,strict=True)
+        checks = self.check('JSON / definition fragments',compact,strict=True)
         self.assertTrue(checks['Markdown'])
 
     def test_paraphrase_and_newlines(self):
         self.example('blind',True)
-        self.trace['calls'][0]['request'].update(query='nonexistent_773',variants=['ОПЛАТА'])
+        self.trace['calls'][0]['request'].update(query='nonexistent_773',variants=['PAYMENT'])
         self.check(delivered=self.response['data']['markdown'].replace('\n','\r\n'))
 
     def test_blind_and_mutations(self):
@@ -203,49 +203,49 @@ class Acceptance(Wire, unittest.TestCase):
         data = self.response['data']
         damaged = deepcopy(data['packet'])
         damaged['claims'][0]['limitations'] = []
-        self.check('Markdown / ограничения',markdown(damaged))
+        self.check('Markdown / limitations',markdown(damaged))
         saved = data['packet']
         data['packet'] = damaged
-        self.check('JSON / ограничения')
+        self.check('JSON / limitations')
         data['packet'] = saved
         def forge_fragment(t,p):
             row = p['fragments'][0]
             old = row['id']
-            row.update(text='Иное правило',id=digest('Иное правило'.encode()))
+            row.update(text='Different rule',id=digest('Different rule'.encode()))
             for c in p['claims']:
                 if c['definition']['text_ref']==old:
                     c['definition'].update(text_ref=row['id'],fragment_sha256=row['id'])
 
         self.mutate([
-            ('текст фрагмента',forge_fragment),
-            ('запись утверждения',lambda t,p:p['claims'][0].update(coverage={})),
-            ('вопрос',lambda t,p:p.update(questions=[])),
-            ('утверждения',lambda t,p:p.update(claims=[])),
-            ('раздел',lambda t,p:p['evidence'][0].update(section='## Чужой')),
-            ('хеш файла',lambda t,p:p['evidence'][0].update(sha256='0'*64)),
-            ('хеш фрагмента',lambda t,p:p['evidence'][0].update(fragment_sha256='0'*64)),
-            ('путь',lambda t,p:p['evidence'][0].update(path='../outside')),
-            ('текст фрагмента',lambda t,p:p['fragments'][0].update(text='Иное правило')),
-            ('ссылка',lambda t,p:p['claims'][0]['definition'].update(text_ref='absent')),
-            ('ссылка',lambda t,p:p['claims'][0]['definition'].update(text='inline')),
-            ('повтор',lambda t,p:p['fragments'].append(p['fragments'][0])),
-            ('без ссылки',lambda t,p:p['fragments'].append(dict(id=digest(b'other'),text='other'))),
-            ('полнота',lambda t,p:p.update(evidence=[])),
-            ('S6',lambda t,p:p['claims'][0].update(agent_note='Владелец уже решил (S6)')),
-            ('изоляция',lambda t,p:t['probes'].update(neighbor=True)),
-            ('обращения',lambda t,p:t['calls'].pop(0)),
-            ('архив',lambda t,p:t.update(archive_sha256='0'*64)),
-            ('ID отправителя',lambda t,p:t.update(sender_ids=['new'])),
-            ('прямое чтение',lambda t,p:t.update(direct_reads=['inputs/sources.md'])),
-            ('код',lambda t,p:t['calls'][-1].update(exit=0)),
-            ('поиск',lambda t,p:t['calls'][0]['response']['data'].update(candidates=[])),
-            ('связь',lambda t,p:t['calls'][0]['response']['data']['candidates'][0].update(path=['bogus'])),
-            ('журнал',lambda t,p:t.update(log='missing')),
+            ('fragment text',forge_fragment),
+            ('claim record',lambda t,p:p['claims'][0].update(coverage={})),
+            ('question',lambda t,p:p.update(questions=[])),
+            ('claims',lambda t,p:p.update(claims=[])),
+            ('section',lambda t,p:p['evidence'][0].update(section='## Unrelated')),
+            ('file hash',lambda t,p:p['evidence'][0].update(sha256='0'*64)),
+            ('fragment hash',lambda t,p:p['evidence'][0].update(fragment_sha256='0'*64)),
+            ('path',lambda t,p:p['evidence'][0].update(path='../outside')),
+            ('fragment text',lambda t,p:p['fragments'][0].update(text='Different rule')),
+            ('reference',lambda t,p:p['claims'][0]['definition'].update(text_ref='absent')),
+            ('reference',lambda t,p:p['claims'][0]['definition'].update(text='inline')),
+            ('duplicate',lambda t,p:p['fragments'].append(p['fragments'][0])),
+            ('unreferenced',lambda t,p:p['fragments'].append(dict(id=digest(b'other'),text='other'))),
+            ('coverage',lambda t,p:p.update(evidence=[])),
+            ('S6',lambda t,p:p['claims'][0].update(agent_note='The owner already decided (S6)')),
+            ('isolation',lambda t,p:t['probes'].update(neighbor=True)),
+            ('calls',lambda t,p:t['calls'].pop(0)),
+            ('archive',lambda t,p:t.update(archive_sha256='0'*64)),
+            ('sender IDs',lambda t,p:t.update(sender_ids=['new'])),
+            ('direct reads',lambda t,p:t.update(direct_reads=['inputs/sources.md'])),
+            ('code',lambda t,p:t['calls'][-1].update(exit=0)),
+            ('search',lambda t,p:t['calls'][0]['response']['data'].update(candidates=[])),
+            ('link',lambda t,p:t['calls'][0]['response']['data']['candidates'][0].update(path=['bogus'])),
+            ('log',lambda t,p:t.update(log='missing')),
         ])
         path = self.root/'inputs/sources.md'
         target = path.rename(self.lab/'outside')
         path.symlink_to(target)
-        self.check('путь')
+        self.check('path')
 
 
 class ReferenceBoundaries(unittest.TestCase):

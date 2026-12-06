@@ -21,22 +21,22 @@ def proposal(root):
     for i,heading in enumerate(headings[:3],1):
         batch['records'].append(dict(kind='evidence',id=f'e{i}',path=src,section=heading))
     batch['records'].append(dict(kind='evidence',id='daily',path='inputs/weekly/daily.csv'))
-    batch['additions'][0]['text'] = ('Web, неделя с понедельника по дате создания Europe/Moscow. '
-        'Делить сумму оплат на сумму оформлений. При нуле в знаменателе NULL.')
-    batch['additions'][1]['text'] += ' Если подходящих дней нет, результат NULL.'
-    batch['additions'].append(dict(path='product/index.md',purpose='navigation',heading='Оплата',
-        text='См. [определения](metrics.md). Выбор веса требует отдельного решения.'))
+    batch['additions'][0]['text'] = ('Web. Weeks start on Monday and use the creation date in Europe/Moscow. '
+        'Divide total paid checkouts by total checkouts. Return NULL for a zero denominator.')
+    batch['additions'][1]['text'] += ' Return NULL if no days qualify.'
+    batch['additions'].append(dict(path='product/index.md',purpose='navigation',heading='Payment',
+        text='See [definitions](metrics.md). The weighting needs a separate decision.'))
     for row in batch['records']:
         if row['kind']=='claim':
             row['evidence'] = ['e1','e2','e3',*row['evidence'],'daily']
-            row['limitations'] += ['Успешная оплата после создания. Доставка может повторяться. '
-                'После дедупликации по event_id берём первое создание и первую успешную оплату '
-                'по checkout_id. Сохраняем неоплаченные оформления. Одна строка на местный день '
-                'создания web в Europe/Moscow. Оплата до следующей полуночи, граница исключена. '
-                'При 23:58 → 00:02 оформление только в знаменателе.',
-                'Срок догрузки и назначение старого SQL неизвестны. Агрегаты не доказывают '
-                'полноту или корректность отдельных событий. Недоступные документы не проверены.']
-    batch['questions'][0]['impact'] = 'Одинаковый вес оформлений и одинаковый вес дней дают разные итоги.'
+            row['limitations'] += ['Payment must succeed after creation. Messages can arrive more than once. '
+                'Deduplicate by event_id and take the first creation and first successful payment '
+                'per checkout_id. Keep unpaid checkouts. Use one row per local web checkout creation '
+                'date in Europe/Moscow. Count payments strictly before the next midnight. '
+                'A checkout at 23:58 paid at 00:02 counts only in the denominator.',
+                'The backfill schedule and purpose of the old SQL are unknown. Aggregates cannot establish '
+                'event completeness or accuracy. Unavailable documents were not checked.']
+    batch['questions'][0]['impact'] = 'Weighting checkouts equally and weighting days equally give different results.'
     return batch
 
 
@@ -69,10 +69,10 @@ def run(archive,lab):
         call('rebuild',dict(run_id='idx'+phase)|version())
         snapshot,_ = call('inspect',dict(view='current'))
         sender = [r['id'] for k in ('records','questions') for r in snapshot[k]]
-        search,_ = call('search',dict(query='оплата',scope='web'),readonly=True)
+        search,_ = call('search',dict(query='payment',scope='web'),readonly=True)
         seed = next(c['id'] for c in search['candidates'] if c['reason']=='alias')
-        body = dict(ids=[seed],scope='web',applies_to='недельный отчёт',
-                    question='Какое определение использовать для отчёта за 19–25 октября 2026 года?')
+        body = dict(ids=[seed],scope='web',applies_to='weekly report',
+                    question='Which definition should the report for October 19–25, 2026 use?')
         data,raw = call('assemble',body,3 if phase=='blind' else 0,True)
         out = lab/phase
         out.mkdir()
@@ -91,7 +91,7 @@ def run(archive,lab):
             '--trace',out/'trace.json'],cwd=BASE,capture_output=True)
         (out/'checks.json').write_bytes(result.stdout)
         failed = [c for c in json.loads(result.stdout)['checks'] if not c['ok']]
-        if result.returncode!=1 or [c['criterion'] for c in failed]!=['наблюдения']:
+        if result.returncode!=1 or [c['criterion'] for c in failed]!=['observations']:
             raise RuntimeError(failed)
         packet = data['packet']
         if bool(packet['decisions'])!=(phase!='blind') or bool(packet['questions'])!=(phase=='blind'):
@@ -108,7 +108,7 @@ def run(archive,lab):
     call('apply',batch)
     blind = deliver('blind')
     with (root/'product/metrics.md').open('a') as f:
-        f.write('\n## Заметка к следующей проверке\nПроверить поздние оплаты\n')
+        f.write('\n## Next review\nCheck late payments\n')
     store_fixture.reveal(root,receipt)
     call('apply',EX[5]|version())
     call('pending',{})
@@ -124,7 +124,7 @@ def run(archive,lab):
     if not blind < owner or deliver('moved')!=owner:
         raise RuntimeError('identity mismatch')
     card = (root/'product/metrics.md').read_text()
-    for text in ('Сохранить заметку владельца','Проверить поздние оплаты','## Решение rule.weekly.weight'):
+    for text in ('Keep the owner note','Check late payments','## Decision rule.weekly.weight'):
         if card.count(text)!=1:
             raise RuntimeError('lost or duplicated content')
     (lab/'synthetic-log.json').write_text(json.dumps(log,ensure_ascii=False,indent=2))

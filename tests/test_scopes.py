@@ -25,8 +25,8 @@ class Scopes(unittest.TestCase):
                               [("Недельный web-отчёт",3), ("web",1)])
         label = "Недельный web-отчёт"
         selector = next(e["id"] for e in entries if e["label"] == label)
-        hits = index.search(self.ctx,dict(query="оплата",scope=selector))
-        self.assertEqual(hits,index.search(self.ctx,dict(query="оплата",scope="недельный")))
+        hits = index.search(self.ctx,dict(query="payment",scope=selector))
+        self.assertEqual(hits,index.search(self.ctx,dict(query="payment",scope="недельный")))
         self.assertIn("q1",[h["id"] for h in hits])
         self.assertNotIn("daily",[h["id"] for h in hits])
         name, rows = index.scoped_related(self.ctx,["weekly"],selector)

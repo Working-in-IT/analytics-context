@@ -1,43 +1,47 @@
-# Analytics Context 0.6.0 на Windows
+# Analytics Context 0.6.1 on Windows
 
-Нативный путь реализован для локальной NTFS. Приёмка на реальной Windows открыта. Работайте с отдельной копией в доверенной папке одного владельца. Пока нативные испытания не пройдены, для ответственного показа используйте проверенную машину macOS.
+The Windows backend targets local NTFS. **Native Windows testing and transfers between macOS and Windows are still pending.** Use a separate copy in a trusted directory with one owner. For a live demonstration, use a Mac where you have already tested the workflow.
 
-## Перед запуском
+## Before you start
 
-1. Закройте редакторы и другие клиенты. Скопируйте проект целиком вместе с `.analytics-context`, пустым файлом `lock` и историей. Переносите только завершённые группы. Обновите всех читателей и писателей. Старая версия не понимает промежуточное состояние Windows.
-2. Выберите обычную папку на фиксированном локальном диске NTFS вне синхронизации. UNC, сетевые диски, WSL-пути, FAT, ссылки, junction, mount points и облачные заглушки исключены. Программа не определяет все виды синхронизации. Для `--root` нужен полный физический путь, например `C:\Работа\Мой проект`. В JSON используйте относительные пути с `/` и точным регистром. Исключите короткие псевдонимы, устройства, потоки через двоеточие, конечные точки и пробелы.
-3. Установите Python 3.11+ с SQLite FTS5 и сериализацией. В Windows укажите интерпретатор явно. Из каталога распакованного комплекта в PowerShell выполните
+1. Close editors and other clients. Finish any pending groups before transferring the project. Copy the entire directory, including `.analytics-context`, its empty `lock` file, and the history. Update every reader and writer. Older clients may misinterpret intermediate Windows states.
+2. Choose an ordinary directory on a fixed local NTFS drive, outside any sync service. The program cannot detect every sync provider. Avoid UNC paths, network drives, WSL paths, FAT, links, junctions, mount points, and cloud placeholders. Pass the absolute physical path to `--root`, for example `C:\Work\My project`. In JSON, use relative paths with `/` and exact case. Avoid short aliases, device names, alternate streams named with a colon, and trailing dots or spaces.
+3. Install Python 3.11 or newer with SQLite FTS5 and serialization support. Select the interpreter explicitly on Windows. Run the following in PowerShell from the extracted bundle directory.
 
 ```powershell
 $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 py -3 -X utf8 .\ac.pyz doctor
 ```
 
-Ожидаются `version=0.6.0`, `platform=win32`, `backend=windows-ntfs`, `workspace_checked=false`. Команда загружает системный слой и проверяет Python с SQLite в памяти. Права проекта, реальную запись, работу Codex и установку навыков проверяйте отдельно. [Протокол CLI и передача JSON](cli.md).
+For this release, expect `version=0.6.1`, `platform=win32`, `backend=windows-ntfs`, and `workspace_checked=false`. This loads the platform backend and tests Python and SQLite in memory. Check project permissions, actual writes, Codex behavior, and skill installation separately. See the [CLI protocol](cli.md) for sending JSON.
 
-## Что защищено
+## How the backend handles files
 
-- Ядро удерживает открытыми каталоги от корня диска, проверяет конечные имена и идентификаторы, отклоняет reparse points и файлы с несколькими жёсткими ссылками. Общая блокировка разрешает параллельное чтение, исключительная сериализует запись через существующий файл `lock`. Не удаляйте его. Основания в документации Microsoft о [CreateFileW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew), [конечном пути](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew) и [LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex).
-- Перед переносом сравниваются владелец, группа и DACL каталогов, а при замене также файлов. Отличия останавливают публикацию. Дополнительные потоки и нестандартные атрибуты заменяемого файла тоже блокируют её. Файлы из скачанного архива могут иметь поток Zone.Identifier. Не снимайте защиту автоматически. Уточните происхождение архива и правила вашей среды. См. [GetSecurityInfo](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo) и [информацию о потоках](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_stream_info).
-- Публичная цель публикуется через [переименование по открытому дескриптору](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info) с запретом замены существующего имени. Для дополнения карточки журнал сначала фиксирует обе версии. Прежний файл уходит в отдельную копию `*.previous` внутри служебной папки. Затем подготовленная версия занимает освободившееся имя. Между шагами внешний наблюдатель может увидеть отсутствие файла. Появившийся в этот момент чужой файл остаётся на месте. Обычная замена разрешена только внутри частного состояния под блокировкой. [ReplaceFileW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew) может объединять метаданные и оставлять разные состояния при ошибке. Здесь каждое перемещение проверяется отдельно.
-- Поддерживается обычная папка с едиными наследуемыми правами. Аудит SACL, специальные метки безопасности, расширенные атрибуты NTFS, враждебный процесс владельца, изменение прав во время операции и прямые правки служебного каталога вне протокола не покрыты. Синхронизация содержимого файла не гарантирует сохранность всех переименований при потере питания. Держите независимую резервную копию.
+- The core holds directory handles open from the drive root onward. It checks final names and file identities and rejects reparse points and files with multiple hard links. A shared lock allows concurrent readers. An exclusive lock serializes writes using the existing `lock` file. Keep that file in place. Microsoft documents [CreateFileW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew), [final path lookup](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew), and [LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex).
+- Before moving a file, the core compares directory owners, groups, and discretionary access control lists (DACLs). For replacements it also compares the files. A mismatch, extra stream, or unusual attribute on the file being replaced blocks the write. Files extracted from downloads may carry a `Zone.Identifier` stream. Check provenance and local policy before taking any action. Never strip protection automatically. See [GetSecurityInfo](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo) and [file stream information](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_stream_info).
+- To install a workspace file, the core [renames it by handle](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info) and refuses to overwrite an existing name. For an append, the journal records both versions first. The core moves the original to a private `*.previous` copy, then moves the prepared file into the vacant path. **The workspace file may briefly disappear.** Avoid opening it directly during writes. If another process creates a file in that gap, the core leaves it in place. Ordinary replacement is confined to locked private state. [ReplaceFileW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew) can merge metadata and leave several possible states on failure. The core checks each move separately.
+- Use ordinary directories with consistent inherited permissions. The protocol does not cover SACL auditing, special security labels, extended NTFS attributes, a hostile process running as the owner, permission changes during an operation, or direct edits to private state. Flushing file contents cannot guarantee that every rename survives power loss. Keep an independent backup.
 
-## Ошибка или перенос
+## Troubleshooting and transfers
 
-При `invalid`, `denied` или `inspect_again` проверьте физический путь, регистр, доступ, потоки и открытые редакторы. CLI скрывает детали недоступных объектов. При прерывании сохраните всю папку, проверьте группу через `recover` с `action=inspect-conflict`. Закрыв редакторы, повторите `recover` без action с исходными идентификаторами и согласованными правами. Подготовленная группа продолжится только при совпадении версий и зависимостей. При расхождении сохраните обе версии, сверьте цели и следуйте процедуре согласования из [CLI](cli.md). Не удаляйте служебные копии.
+For `invalid`, `denied`, or `inspect_again`, check the physical path, case, permissions, streams, and open editors. The CLI hides details of inaccessible objects.
 
-При переносе завершённой истории между macOS и Windows нет прямого соответствия UID/GID и DACL. Проверьте доступ вручную. Для сохранённых копий ядро сопоставляет размер и SHA-256. Ограниченный читатель может сверить только размер и время изменения, поэтому потеря точности времени при распаковке может оставить группу на проверке. На одной платформе дополнительные проверки прав сохраняются. Перенос Windows между владельцами с разными ACL тоже может потребовать разбора. Сохраняйте байты исходников и истории. Преобразование LF в CRLF при checkout меняет хеши. Для демонстрации используйте проверенный архив без преобразования строк. Если источник изменился, перепроверьте основание.
+After an interruption, preserve the entire directory. Inspect the group with `recover` and `action=inspect-conflict`. Close editors and retry `recover` without `action`, using the original IDs and agreed permissions. A prepared group resumes only if versions and dependencies match. If they differ, keep both versions, compare the targets, and follow the [CLI reconciliation procedure](cli.md). Keep the private copies.
 
-## Нативная приёмка
+When moving completed history between macOS and Windows, check permissions manually. Unix UID/GID values have no direct DACL equivalent. The core compares retained copies by size and SHA-256. A restricted reader may only be able to compare size and modification time. If extraction loses timestamp precision, a group may still need review. Transfers within one platform retain additional permission checks. Moving between Windows owners with different ACLs may also require review.
 
-Из корня клонированного репозитория запустите команды в PowerShell под обычной учётной записью. Используйте временный каталог на локальной NTFS.
+Preserve the exact bytes of sources and history. Converting LF to CRLF on checkout changes hashes. For demonstrations, use a verified archive without line-ending conversion. Recheck evidence whenever its source changes.
+
+## Native acceptance checks
+
+Run these commands from the cloned repository root in PowerShell under a standard user account. Use a temporary directory on local NTFS.
 
 ```powershell
 $env:AC_TEST_APP = (Resolve-Path '.\ac.pyz').Path
 py -3 -X utf8 -m unittest -v tests.test_windows tests.test_runtime
-if ($LASTEXITCODE -ne 0) { throw 'Проверки не пройдены' }
+if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
 ```
 
-На Windows тесты NTFS должны выполниться без пропусков. Модульные проверки используют исходное ядро. Проверки CLI и doctor используют указанный архив. Тесты создают временную папку с кириллицей, проверяют новую запись, повтор, дополнение, повторное открытие, CRLF, устаревание основания, права приложения, конкуренцию процессов, junction, жёсткие ссылки, удержание каталога, открытый редактор, потоки, изменение DACL, прерывание и конкурирующее создание. Прерывание моделируется исключением после настоящего переименования.
+Check that no native NTFS tests were skipped. Unit tests use the source core. CLI and runtime checks use the specified archive. The tests use a temporary directory with Cyrillic characters and exercise creation, replay, appending, reopening, CRLF, stale evidence, application permissions, concurrent processes, junctions, hard links, held directory handles, open editors, streams, DACL changes, interruption, and competing file creation. The interruption test raises an exception after a real rename.
 
-Отдельно распакуйте архив выпуска, проверьте скрытые файлы и SHA, повторите сценарий с новым чатом, отказ ОС в чтении, остановку процесса, восстановление и перенос закрытой копии в обе стороны. Зафиксируйте ОС, NTFS, Python, версию клиента, способ подключения, команды и результаты. Успех исходных тестов сам по себе не подтверждает работу архива или Desktop.
+Separately verify the release ZIP digest, extract it, and check hidden files. Repeat the workflow in a fresh chat. Test OS-level read denial, process termination, recovery, and transfers of a closed workspace in both directions. Record the OS, filesystem, Python and client versions, integration method, commands, and results. Report archive and Desktop results separately from source tests.

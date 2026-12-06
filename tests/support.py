@@ -17,9 +17,9 @@ def approval():
         "write": rights()["write"], "state": "write", "retain_displaced": True,
         "mapping": {"metric": "product/metrics.md", "navigation": "product/index.md"},
         "actions": ["append", "create", "resolve", "rebuild", "recover"],
-        "scope": "Сравнение недельных определений и учёт будущего решения владельца"},
-        "confirmation": {"actor": "участник примера", "at": "2026-10-26T12:00:00Z",
-                         "text": "Подтверждаю показанный план"}}
+        "scope": "Compare weekly definitions and record a future owner decision"},
+        "confirmation": {"actor": "example participant", "at": "2026-10-26T12:00:00Z",
+                         "text": "I confirm the displayed plan"}}
 
 
 def signed_plan(ctx, request):

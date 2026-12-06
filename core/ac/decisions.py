@@ -35,9 +35,9 @@ def _prepare(ctx,req):
     if ('evidence' in req and 'rule_evidence' in req or not isinstance(refs,list)
         or len(refs)>1 or any(not isinstance(ref,str) or not ref.strip() for ref in refs)):
         raise records.SchemaError('/'+field,
-            'Передайте только rule_evidence с одним независимым основанием правила '
-            'или [] для прямого ответа владельца. Оставьте основания реализации '
-            'у альтернатив. Согласуйте формулировку и основание заново.')
+            'Pass only rule_evidence with one independent source for the rule '
+            'or [] for a direct answer from the owner. Keep implementation evidence '
+            'with the alternatives. Confirm the wording and evidence again.')
     records._fields(req,'run_id plan_id group_id expected question_id choice rule scope applies_to confirmation '+field,
                     'purpose_aliases')
     if req['plan_id']!=ctx.plan_id or req['expected']!=workspace.revision(ctx):
@@ -73,15 +73,15 @@ def _prepare(ctx,req):
         if row.get('kind')!='evidence' or row.get('freshness')=='stale':
             raise Invalid('evidence')
     path = ctx.plan['mapping']['metric']
-    title = 'Решение '+rid
+    title = 'Decision '+rid
     text = req['scope']+' / '+req['applies_to']+'\n\n'+rule['value']
     writes = records.append_sections(ctx,[dict(path=path,heading=title,text=text)])
     loc = records.bind(ctx,dict(path=path,section='## '+title),writes)
     common = dict(scope=req['scope'],applies_to=req['applies_to'],evidence=refs)
     claim = dict(rule,**common,kind='claim',definition=loc,origin='human',
                  verification='unchecked',approval='confirmed',freshness='current',
-                 limitations=['Только для указанного назначения.',
-                              *([] if refs else ['Основание только в ответе человека.'])])
+                 limitations=['Only for the specified purpose.',
+                              *([] if refs else ['Based solely on a human response.'])])
     decision = dict(common,id=did,kind='decision',question_id=q['id'],choice=req['choice'],
                     rule_id=rid,confirmation=req['confirmation'])
     if aliases:

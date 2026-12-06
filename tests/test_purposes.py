@@ -13,7 +13,7 @@ class Purposes(Wire, unittest.TestCase):
         return EX[6] | self.version()
 
     def test_discover_select_and_revoke(self):
-        req = self.prepare() | dict(purpose_aliases=['Сводка W1'])
+        req = self.prepare() | dict(purpose_aliases=['Сводка W1', 'недельный отчёт'])
         result = self.call('resolve', req)
         self.assertEqual(result['purpose_id'], self.call('resolve', req)['purpose_id'])
         bare = dict(ASK)
@@ -42,7 +42,7 @@ class Purposes(Wire, unittest.TestCase):
             self.access[right] = original
         source = self.root/'inputs/owner.md'
         source.chmod(0o600)
-        source.write_text('## Изменение основания\n')
+        source.write_text('## Changed evidence\n')
         self.assertFalse(self.call('assemble', by_id, 3)['packet']['decisions'])
 
     def test_validate_names_and_block_replacement(self):

@@ -1,29 +1,29 @@
-# Согласование работы
+# Agree on a work plan
 
-## Когда применять
+## When to use
 
-При первом подключении папки или изменении плана. Если план действует и задача укладывается в него, достаточно заново передать текущие права.
+Use when connecting a folder or changing a plan. For work within an active plan, resupply current permissions.
 
-## Входы
+## Inputs
 
-Цель владельца, физическая папка, предметная область, адресат и разрешённая область осмотра.
+The owner's goal, physical folder, domain, recipient and permitted inspection scope.
 
-## Шаги
+## Steps
 
-1. Спроси, какое решение должен поддержать материал, какие определения важны, кто их утверждает и что исключить. Уточняй только неизвестное.
-2. Раздели права на просмотр имён, чтение, передачу, запись и служебное состояние. Сначала покажи результат разрешённого осмотра имён. Если отдельно разрешено чтение и показ целых файлов, изучи доступные оглавления и описания в новой папке. Уточни назначение оставшихся неоднозначных папок у человека.
-3. Предложи глубину разбора, список источников и исключений, точные цели дополнений и навигации. Объясни приоритет через связь с вопросом, доступность и стоимость проверки. Предпочитай существующую структуру. При пробелах предложи точечные дополнения. Для пустой папки предложи минимальную структуру с местом для входов, карточек и навигации. Для недоступного источника опиши, какую локальную выгрузку можно добавить. Покажи карту соответствий, разрешённые действия и границу завершения.
-   Для важной метрики покажи, где искать текст правила, из каких посылок можно вывести его последствия, какая версия кода или выгрузка позволит проверить исполнение и кто вправе выбрать правило. Пробелы оставь видимыми. Согласие на сбор не закрывает ни один из этих вопросов.
-4. Объясни, какие служебные изменения появятся, как хранятся вытесненные версии и кто сможет читать папку напрямую. Вызови preview-plan без записи. Покажи весь возвращённый план, изменения, его ID и fingerprint. Отдельно перечисли файлы и каталоги. Для каталога объясни включение будущих файлов во вложенных папках. При отсутствии выбора предложи точные пути. Запроси явное согласие. Если ответ даёт более широкие права, сохрани показанный узкий план. Любое изменение сначала покажи заново.
+1. Ask what decision the material should support, which definitions matter, who approves them and what to exclude. Ask only about gaps.
+2. Distinguish permission to list names, read, share, write and access internal state. First show the authorized listing. If separately allowed to read and show whole files, examine available contents lists and descriptions in the new folder. Ask about folders whose purpose remains unclear.
+3. Propose depth, sources, exclusions and exact targets for additions and navigation. Explain priorities by relevance, availability and verification cost. Reuse existing structure and propose focused additions for gaps. For an empty folder propose minimal space for inputs, cards and navigation. For inaccessible sources describe a suitable local export. Show mappings, permitted actions and completion criteria.
+   For an important metric identify where to find the rule, premises for deductions, a code version or export for testing implementation and who can choose the rule. Keep gaps visible. Consent to collection settles none of these questions.
+4. Explain internal changes, retention of superseded versions and who can read the folder directly. Run `preview-plan` without writing. Show the full returned plan, changes, ID and `fingerprint`. List files and directories separately. Explain that directory scope includes future files in subfolders. Default to exact file paths. Request explicit consent. Keep the narrower displayed plan if the reply grants broader permissions. Show any revision again before seeking consent.
 
-## Результат
+## Result
 
-После согласования передай план без изменений через approve с тем же fingerprint, confirmed=true внутри confirmation, именем ответившего, временем UTC и его ответом. Верни идентификатор и ревизию.
+Once approved, pass the unchanged plan to `approve` with the same `fingerprint`. Include `confirmed=true`, respondent name, UTC time and actual reply in `confirmation`. Return the ID and revision.
 
-## Проверка
+## Verification
 
-Сопоставь сохранённый план с показанным. Проверь, что права не расширились и ни одна цель не затрагивает исходники.
+Compare the saved plan with the displayed version. Check for permission expansion and ensure no target touches sources.
 
-## Когда остановиться
+## When to stop
 
-Нет прав, неоднозначен корень, не согласованы хранение или конкретные изменения, человек отказался или ещё не ответил. Оставь предложение в диалоге.
+Leave the proposal in the conversation if permissions are missing, the root is ambiguous, storage or changes lack agreement, or the owner declines or has yet to reply.

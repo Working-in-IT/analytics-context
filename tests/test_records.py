@@ -67,7 +67,7 @@ class Records(unittest.TestCase):
         claim["evidence"] = ["e5"]
         claim["definition"]["section"] = "## Missing"
         self.reject(paths.Conflict, "section")
-        claim["definition"]["section"] = "## Архивный запрос"
+        claim["definition"]["section"] = "## Archived query"
         self.batch["records"][3]["path"] = "private/closed.md"
         self.reject(paths.Invalid, "denied")
 
@@ -150,7 +150,7 @@ class Records(unittest.TestCase):
             self.assertEqual(records.read_section(ctx, definition), definition["text"])
             with self.assertRaisesRegex(paths.Invalid, "denied"):
                 records.read_section(ctx, definition | {"section": "## Secret"})
-            card.write_text(card.read_text().replace("Виджет\n", "Виджет\nchanged\n"))
+            card.write_text(card.read_text().replace("Widget\n", "Widget\nchanged\n"))
             with self.assertRaisesRegex(paths.Conflict, "changed_fragment"):
                 records.read_section(ctx, definition)
 
@@ -173,6 +173,6 @@ class Records(unittest.TestCase):
     def test_append_inside_unclosed_fence_cannot_reuse_old_heading(self):
         records.validate(self.ctx, self.batch)
         card = self.root / "product/metrics.md"
-        card.write_text("## Виджет\nOld text\n~~~\n")
+        card.write_text("## Widget\nOld text\n~~~\n")
         self.refresh()
         self.reject(paths.Conflict, "unbound_section")

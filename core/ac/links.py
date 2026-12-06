@@ -109,7 +109,7 @@ def validate(ctx, additions, future):
                             raise ValueError
                 except (ValueError, OSError):
                     raise SchemaError(f"/additions/{i}/{field}",
-                                      f"Ссылка {number}. Проверьте относительный путь к доступному "
-                                      "файлу и якорь заголовка. Если якорь неизвестен, укажите "
-                                      "путь и точный заголовок обычным текстом.",
+                                      f"Link {number}. Check the relative path to a readable "
+                                      "file and the heading anchor. If the anchor is unknown, give "
+                                      "the path and exact heading as plain text.",
                                       "invalid_link") from None

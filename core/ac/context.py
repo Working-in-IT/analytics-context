@@ -7,17 +7,17 @@ import unicodedata
 from . import index, paths, records
 from .paths import Invalid, canonical, digest, locked, quarantine
 
-SECTIONS = [('knowledge','Основания выводов'),('claims','Утверждения'),('fragments','Фрагменты определений'),
-            ('evidence','Основания'),('questions','Открытые вопросы'),
-            ('uncertainties','Условия и недостающие проверки'),
-            ('purposes','Доступные назначения'),('decisions','Решения'),('objects','Объекты')]
+SECTIONS = [('knowledge','Basis for conclusions'),('claims','Claims'),('fragments','Definition fragments'),
+            ('evidence','Evidence'),('questions','Open questions'),
+            ('uncertainties','Conditions and outstanding checks'),
+            ('purposes','Available purposes'),('decisions','Decisions'),('objects','Objects')]
 
 
 def markdown(packet):
     # Keep exact field names, multiline extracts and hashes recoverable even for Markdown input.
-    lines = ['# Контекст для аналитика','']
-    for key,title in [('question','Вопрос'),('scope','Область'),('applies_to','Назначение'),
-                      ('purpose_id','ID назначения'),('checked_at','Проверено'),('issues','Ограничения')]:
+    lines = ['# Analyst context','']
+    for key,title in [('question','Question'),('scope','Scope'),('applies_to','Purpose'),
+                      ('purpose_id','Purpose ID'),('checked_at','Checked at'),('issues','Issues')]:
         if packet.get(key):
             lines.extend([f'**{title}**', '', '    '+json.dumps(packet[key],ensure_ascii=False),''])
     for key,title in SECTIONS:
@@ -141,8 +141,8 @@ def knowledge_for(packet):
                 claims[cid].setdefault('knowledge_ids',[]).append(entry['id'])
     for cid,claim in claims.items():
         if claim.get('knowledge_ids')==[]:
-            add(claim,[cid],'unknown','Для утверждения нет действующего основания.',
-                'Проверьте статус утверждения и его источники перед повторным выводом.',
+            add(claim,[cid],'unknown','This claim has no current evidence.',
+                'Check the claim status and sources before drawing the conclusion again.',
                 claim['evidence'])
     return list(entries.values())
 
@@ -209,13 +209,13 @@ def packet_for(rows,scope,question,use,notes,limit,unfinished=False,purpose_id=N
         current = r.get('freshness')!='stale'
         if not current:
             issues.append('recheck:'+r['id'])
-        applicability = ('Требует перепроверки' if not current else
-                         'Подтверждено для указанного назначения' if r['id'] in rules else
-                         'Описание в пределах области, статус и ограничения сохранены')
-        reason = ('Совпали область и назначение решения' if r['id'] in rules
-                  else 'Совпала область. Связь с вопросом требует оценки исполнителя')
+        applicability = ('Needs review' if not current else
+                         'Confirmed for the specified purpose' if r['id'] in rules else
+                         'In scope. Original status and limitations still apply.')
+        reason = ('The scope and purpose match the decision.' if r['id'] in rules
+                  else 'The scope matches. Assess relevance to the question.')
         if r['id'] in affected:
-            applicability = 'Вывод зависит от открытого условия. Проверьте uncertainties.'
+            applicability = 'The conclusion depends on an unresolved condition. Check uncertainties.'
         claim = dict(r,applicability=applicability,applicability_reason=reason)
         if r['id'] in notes:
             claim['agent_note'] = notes[r['id']]
@@ -250,7 +250,7 @@ def packet_for(rows,scope,question,use,notes,limit,unfinished=False,purpose_id=N
             for key,_ in SECTIONS:
                 if key in packet:
                     packet[key] = []
-            rendered = 'Недостаточно места для оснований и оговорок. Увеличьте лимит.'
+            rendered = 'Increase the limit to include the evidence and caveats.'
             if len(rendered)>limit:
                 rendered = ''
     return dict(packet=packet,markdown=rendered,_issues=issues)

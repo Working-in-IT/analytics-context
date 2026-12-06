@@ -36,17 +36,17 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(set(data), {"inputs/sources.md", "inputs/weekly/daily.csv",
                                      "product/metrics.md"})
         self.assertFalse(any(p.is_symlink() for p in self.root.rglob("*")))
-        self.assertIn("Сохранить заметку владельца", data["product/metrics.md"].decode())
+        self.assertIn("Keep the owner note", data["product/metrics.md"].decode())
         doc = data["inputs/sources.md"].decode()
         self.assertEqual(re.findall(r"^## S(\d+)\.", doc, re.M), list("12345"))
         self.assertEqual(re.findall(r"\]\((.*?)\)", doc), ["weekly/daily.csv"])
-        self.assertIn("недоступ", doc)
-        self.assertNotRegex(doc + self.receipt.read_text(), r"S[678]|metrics.json|одинаковый вес|47[.,]14")
+        self.assertIn("unavailable", doc)
+        self.assertNotRegex(doc + self.receipt.read_text(), r"S[678]|metrics.json|equal weight|47[.,]14")
         self.refused("not empty", prepare)
 
     def test_reveal_and_oracle(self):
         with (self.root / "product/metrics.md").open("a") as f:
-            f.write("\n## Заметка к следующей проверке\nПроверить поздние оплаты\n")
+            f.write("\n## Next review\nCheck late payments\n")
         before = files(self.root)
         reveal(self.root, self.receipt)
         after = files(self.base)
@@ -82,7 +82,7 @@ class FixtureTests(unittest.TestCase):
     def test_reveal_refuses_links_and_changed_owner(self):
         reveal(self.root, self.receipt)
         self.owner.chmod(0o600)
-        self.owner.write_text("ручная правка")
+        self.owner.write_text("manual edit")
         self.refused("owner")
         outside = self.owner.rename(self.base / "outside")
         self.owner.symlink_to(outside)
@@ -103,7 +103,7 @@ class FixtureTests(unittest.TestCase):
     def test_changed_source(self):
         path = self.root / "inputs/sources.md"
         path.chmod(0o600)
-        path.write_text("изменение")
+        path.write_text("change")
         self.refused("inputs")
 
     def test_physical_temp_root(self):

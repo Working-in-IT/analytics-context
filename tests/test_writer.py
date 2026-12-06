@@ -48,7 +48,7 @@ class Writer(unittest.TestCase):
         from ac.cli import run
         self.interrupt()
         for op, body in [('inspect',dict(view='current')), ('pending',{}),
-                         ('search',dict(query='оплата',scope='web'))]:
+                         ('search',dict(query='payment',scope='web'))]:
             code,status,data,issues = run(op,self.root,json.dumps(dict(v=1,access=rights())|body))
             self.assertEqual((code,status),(3,'partial'))
             self.assertIn('unfinished_group',issues)
@@ -85,7 +85,7 @@ class Writer(unittest.TestCase):
                 return writer.apply(ctx, self.batch)["state"]
         with ThreadPoolExecutor(2) as pool:
             self.assertCountEqual(pool.map(run, range(2)), ["committed", "unchanged"])
-        self.assertEqual(self.card.read_text().count("## Виджет\n"), 1)
+        self.assertEqual(self.card.read_text().count("## Widget\n"), 1)
 
     def test_resume_after_first_replace(self):
         self.interrupt()

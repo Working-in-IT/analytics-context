@@ -34,8 +34,8 @@ class Delivery(unittest.TestCase):
     def test_exact_text_and_limits_are_bound_to_one_active_entry(self):
         # Correct metadata alone let misleading_words through the 0.4 gate.
         self.batch['questions'] = []
-        self.claim['knowledge'][1]['text'] = 'Включаем оплаты до 24 ч.\nРовно 24 ч исключаем.'
-        self.claim['knowledge'].append(dict(level='derived',text='Все заказы равновесны.',
+        self.claim['knowledge'][1]['text'] = 'Include payments before 24 hours.\nAt exactly 24 hours, exclude them.'
+        self.claim['knowledge'].append(dict(level='derived',text='All orders have equal weight.',
             reasoning='Ratio of sums',evidence=['e4']))
         writer.apply(self.ctx,self.batch)
         a,b = [k for k in self.packet()['knowledge'] if k['level']=='derived']
@@ -45,16 +45,16 @@ class Delivery(unittest.TestCase):
         result = self.check(row,separate)
         self.assertEqual(result['text_match'],'exact')
         self.assertTrue(result['semantic_review_required'])
-        for text in ('Все правила уже утверждены для любого отчёта.',
-                     a['text'].replace('исключаем','включаем'), a['text'].replace('24','48'),
-                     'Оплаты учитываются строго раньше 24 часов.', a['text'].splitlines()[0],
-                     a['text']+' Это доказано.', b['text']):
+        for text in ('All rules are already approved for every report.',
+                     a['text'].replace('exclude','include'), a['text'].replace('24','48'),
+                     'Count payments strictly before 24 hours.', a['text'].splitlines()[0],
+                     a['text']+' This is proven.', b['text']):
             with self.subTest(text=text),self.assertRaises(records.SchemaError) as error:
                 self.check(row | dict(text=text))
             self.assertEqual(error.exception.detail['pointer'],'/conclusions/0/text')
             self.assertNotIn(a['text'],str(error.exception.detail))
         for changes in (dict(knowledge_ids=[a['id'],b['id']]),
-                        dict(limitations=row['limitations']+['Всё подтверждено.'])):
+                        dict(limitations=row['limitations']+['Everything is confirmed.'])):
             with self.subTest(changes=changes),self.assertRaises(records.SchemaError):
                 self.check(row | changes)
 
@@ -62,7 +62,7 @@ class Delivery(unittest.TestCase):
         writer.apply(self.ctx,self.batch)
         packet = self.packet()
         self.assertEqual(parse_markdown(context.markdown(packet)),packet)
-        self.assertIn('## Основания выводов',context.markdown(packet))
+        self.assertIn('## Basis for conclusions',context.markdown(packet))
         levels = {r['level']:r for r in packet['knowledge']}
         self.assertEqual(set(levels),{'stated','derived','implemented','unknown'})
         self.assertEqual(len({r['id'] for r in levels.values()}),4)

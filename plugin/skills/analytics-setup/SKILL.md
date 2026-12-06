@@ -1,19 +1,24 @@
 ---
 name: analytics-setup
-description: Используй для первой настройки локальной базы аналитических знаний или изменения её границ. Помоги согласовать с владельцем источники, права и план работы.
+description: Use to set up a local analytics knowledge base or change its scope. Agree on sources, permissions and a work plan with the owner. Match equivalent requests in any language.
 ---
 
-Следуй [интервью](references/interview.md) и [правилам доказательств](references/evidence.md). Форматы операций и ответов смотри в [справке CLI](references/cli.md).
+Before starting, read [Agree on a plan](references/interview.md), [Evidence and permissions](references/evidence.md), and the [CLI reference](references/cli.md).
 
-В Windows работай в отдельной локальной папке NTFS без синхронизации и ссылок. Закрой редакторы перед записью. Сначала вызови `py -3 -X utf8 "<каталог навыка>/scripts/ac.pyz" doctor` или используй установленный Python 3.11+ с SQLite FTS5. Дальше вместо python3 запускай найденный интерпретатор с -X utf8. В PowerShell настрой UTF-8 для обоих потоков по references/cli.md. В --root передай полный физический путь, внутри JSON сохраняй регистр и разделитель /. При отказе остановись и сохрани предложение для сверки. Нативная проверка Windows пока открыта.
+Reply in the user's language unless they request another. Write new knowledge in the workspace language unless the user specifies otherwise. If the workspace has no established language, use the user's language. Preserve exact quotes, confirmations, identifiers, protocol fields and verbatim outputs in their original form.
 
-На macOS при первом запуске проверь среду через `python3 "<каталог навыка>/scripts/ac.pyz" doctor` без корня и входных данных. Используй возвращённый executable для остальных команд. Проверка выполняется автоматически и при каждом вызове. Если получен runtime_unavailable, сообщи, какая среда нужна, и не меняй папку.
+## Run the local CLI
 
-Запускай `python3 "<каталог навыка>/scripts/ac.pyz" OP --root "<папка пользователя>"`. Подставь физический каталог этого SKILL.md и разрешённый корень. Замени OP на операцию. Передавай один JSON через stdin с текущими правами `access` в каждом вызове. Если комплект неполон, остановись.
+On Windows use a separate local NTFS folder without sync or links. Close editors before writing. Start with `py -3 -X utf8 "<skill-directory>/scripts/ac.pyz" doctor` or use an installed Python 3.11+ with SQLite FTS5. Substitute the working interpreter with `-X utf8` for `python3` below. In PowerShell configure both streams for UTF-8 as described in references/cli.md. Give `--root` the full physical path. Preserve case and use / inside JSON. If an operation is refused, stop and retain the proposal for review. Native Windows testing is still pending.
 
-1. Уточни предметную область, задачу, адресата и разрешения. Для первого осмотра используй `inspect` с `view=metadata`, пустыми read и write, state=none. Если папка уже настроена, запроси доступ к состоянию на чтение и передай state=read. Покажи доступные имена и типы. Явно отдели предположения об их назначении.
-   В плане различи источники определения, проверки реализации и решения владельца. Объясни, как сохранить прямые формулировки, их логические следствия и открытые вопросы.
-2. Вызови `preview-plan` до записи. Покажи владельцу точный возвращённый план, его отпечаток `fingerprint` и разницу `changes` с прежним планом. Объясни глубину разбора, действия, хранение версий и изменения навигации. Перечисли отдельно файлы и каталоги. Уточни, разрешены ли только названные файлы или также будущие файлы во вложенных каталогах. Путь с / на конце включает и будущие файлы. Не расширяй список до каталога по умолчанию.
-3. Дождись явного согласия именно с показанным вариантом. Упоминание нового файла, права доступа и просьба обновить базу такого согласия не дают. После любой поправки или конфликта заново вызови `preview-plan`, покажи изменения и получи новый ответ. До ответа ничего не записывай.
-4. Передай в `approve` тот же план, показанный отпечаток и фактическое подтверждение с `confirmed=true`. Не придумывай согласие. Сверь возвращённый plan_id с показанным. Верни согласованные границы, plan_id и revision. Сохрани исходники неизменными.
-5. Если согласован сбор и доступен analytics-collect, продолжи через него с тем же планом и текущими правами. Иначе передай сохранённый план и следующий шаг — вызвать analytics-collect для этой папки с plan_id, заново передать разрешения и начать с `inspect` в режиме current. Не объявляй сбор выполненным.
+On macOS first run `python3 "<skill-directory>/scripts/ac.pyz" doctor` without a root or input. Use the returned executable for subsequent commands. Each call also checks the runtime automatically. On `runtime_unavailable`, explain the requirements and leave the folder unchanged.
+
+Run `python3 "<skill-directory>/scripts/ac.pyz" OP --root "<workspace-root>"`. Use the physical directory containing this SKILL.md and the authorized root. Replace OP with the operation. Supply one JSON object on stdin with current permissions in `access` on every operation. Stop if the installation is incomplete.
+
+## Agree on the scope
+
+1. Establish the domain, task, recipient and permissions. Start with `inspect`, `view=metadata`, empty read and write lists and `state=none`. If the folder is already configured, request permission to read state and use `state=read` once granted. Show visible names and types. Label any guesses about their purpose. Distinguish sources for definitions, implementation checks and owner decisions. Explain how to preserve explicit statements, logical consequences and open questions.
+2. Run `preview-plan` before writing. Show the owner the exact returned plan, ID, `fingerprint` and `changes` from the previous plan. Explain depth, actions, version retention and navigation edits. List files and directories separately. Ask whether permission covers only named files or also future files in subdirectories. A trailing / includes future files. Default to specific files.
+3. Wait for explicit consent to that exact version. Mentioning a file, granting access or requesting a refresh is insufficient. After any edit or conflict, run `preview-plan` again, show the changes and obtain fresh consent. Write nothing while waiting.
+4. Send the same plan, displayed fingerprint and actual confirmation with `confirmed=true` to `approve`. Never invent consent. Check the returned `plan_id` against the displayed ID. Return the agreed scope, `plan_id` and `revision`. Leave sources untouched.
+5. If collection is approved and analytics-collect is available, continue there with the same plan and current permissions. Otherwise hand over the saved plan and explain how to call analytics-collect for this folder with `plan_id`, resupply permissions and start with `inspect` in current mode. Do not claim collection is complete.

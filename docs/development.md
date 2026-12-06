@@ -1,24 +1,31 @@
-# Разработка и проверка
+# Development and release checks
 
-Общий выпуск для macOS и Windows собирается из `core/`, `skills/`, `methods/`, `docs/cli.md` и `packaging/`. Клиенты устанавливают сгенерированные файлы из `plugin/`. Манифесты каталогов находятся в `.agents/` и `.claude-plugin/`. Корневой `ac.pyz` содержит тот же Python-код, что и копии внутри навыков.
+One build serves macOS and Windows. Edit the sources in `core/`, `skills/`, `methods/`, `docs/cli.md`, and `packaging/`. Clients install the generated files in `plugin/`. The marketplace manifests live in `.agents/` and `.claude-plugin/`. The root `ac.pyz` contains the same Python code as the copies bundled with each skill.
 
-Из корня репозитория на macOS выполните следующие команды.
+## Build from a checkout
+
+Run these commands from the repository root on macOS.
 
 ```sh
 python3 ac.pyz doctor
 python3 -m unittest discover -s tests -t .
+python3 -m tools.check_links
 python3 -m tools.release
 ```
 
-Последняя команда сверяет установочные файлы с чистой сборкой и создаёт ZIP в dist. После изменения исходников обновите производные файлы через `python3 -m tools.release --sync`, проверьте изменения и повторите тесты. Удалённые из сборки файлы проверьте и уберите вручную. В коммит включите обновлённые установочные файлы. Версия ядра и манифестов должна совпадать.
+The link checker validates relative paths, case and heading links offline. Run `python3 -m tools.check_links --online` to request each distinct web URL after release assets are available. The release command compares the installable files with a clean build, writes a ZIP to `dist/`, verifies its contents, and prints its SHA-256 digest.
 
-Файлы в `skills/*/references/` позволяют читать инструкции по ссылкам прямо на GitHub. Правьте оригиналы в `methods/` и `docs/cli.md`. Команда `python3 -m tools.release --sync` обновляет копии в исходниках и установочном комплекте. Обычная сборка проверяет их совпадение. Для установки отдельного навыка используйте `plugin/skills/`, где также есть исполняемое ядро.
+After changing the sources, run `python3 -m tools.release --sync` to refresh generated files. Review the diff. If a file has dropped out of the build, check it and remove the obsolete copy manually. Repeat the checks above and commit the updated installable files. Keep the core and manifest versions in sync.
 
-Для проверки записи и восстановления используйте временную папку вне репозитория.
+The copies in `skills/*/references/` make skill instructions readable on GitHub. Edit the originals in `methods/` and `docs/cli.md`. The sync command updates both the source references and the installation bundle. A regular build checks that the copies match. To install a single skill, take it from `plugin/skills/` so it includes the executable.
+
+## Rehearse writes and recovery
+
+Use a temporary directory outside the repository.
 
 ```sh
 work="$(mktemp -d)"
 python3 -m tools.rehearse_store --archive "$PWD/ac.pyz" --out "$work/store"
 ```
 
-Сценарий использует вымышленные данные и учебное согласие. Нативные проверки NTFS выполняются отдельно по [инструкции Windows](windows.md). При публикации фиксируйте SHA-256 одного архива и результаты на каждой платформе. Регистрация плагина и проверка среды сами по себе не подтверждают запись или перенос базы.
+This exercise uses fictional data and simulated consent. Run the [native NTFS checks](windows.md) separately. For each release, record the digest of the same ZIP and the results on each platform. Test writes and workspace transfers independently of plugin registration and runtime checks.

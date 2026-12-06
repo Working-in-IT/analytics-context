@@ -101,7 +101,7 @@ def prepare(root: Path, receipt: Path) -> None:
     blocks = list(sections())
     inputs = {"inputs/sources.md": "\n".join(blocks[:5]).encode(),
               "inputs/weekly/daily.csv": (DEMO / "weekly/daily.csv").read_bytes(),
-              CARD: "# Метрики\n\nСохранить заметку владельца\n".encode()}
+              CARD: "# Metrics\n\nKeep the owner note\n".encode()}
     receipt.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     (root / "inputs").mkdir()

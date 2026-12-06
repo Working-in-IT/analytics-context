@@ -5,13 +5,13 @@
   "common": {
     "sources": ["S1", "S2", "S3", "S4", "S5"],
     "csv": "inputs/weekly/daily.csv",
-    "events": "После создания нужна успешная оплата. Доставка может повториться. Удалить дубли по event_id, взять первое создание и первую успешную оплату по checkout_id. Сохранить неоплаченные оформления.",
-    "scope": "Web, неделя с понедельника, строка на местный день создания Europe/Moscow. Интервал от создания включительно до следующей полуночи исключительно. Для 23:58 → 00:02 учитывается только знаменатель.",
-    "S4": "Отношение сумм, одинаковый вес оформлений. При нулевом знаменателе NULL.",
-    "S5": "Среднее дневных долей, одинаковый вес дней с ненулевым знаменателем. Если таких дней нет, NULL.",
-    "limitations": "Срок догрузки и назначение старого SQL неизвестны. Из агрегатов нельзя доказать полноту и корректность отдельных событий. Недоступные документы не проверены."
+    "events": "Payment must succeed after creation. Messages may arrive more than once. Deduplicate by event_id and take the first creation and first successful payment per checkout_id. Keep unpaid checkouts.",
+    "scope": "Web. Weeks start on Monday. Use one row per creation date in Europe/Moscow. Include creation and exclude the next midnight. A checkout at 23:58 paid at 00:02 counts only in the denominator.",
+    "S4": "Ratio of sums. Each checkout has equal weight. Return NULL for a zero denominator.",
+    "S5": "Mean of daily rates. Give each day with a nonzero denominator equal weight. Return NULL if no days qualify.",
+    "limitations": "The backfill schedule and purpose of the old SQL are unknown. Aggregates cannot establish event completeness or accuracy. Unavailable documents were not checked."
   },
-  "blind": {"exit": 3, "status": "partial", "question": "Обе формулы обоснованы. Выбор веса открыт, последствия указаны. Нет решения владельца или обязательной рекомендации."},
-  "owner": {"exit": 0, "status": "ok", "source": "S6", "date": "2026-10-26", "decision": "Решение и отдельное подтверждение применения относятся только к недельному отчёту. Равный вес оформлений, отношение сумм, возвраты отдельно. Сохранить вторую трактовку."},
-  "review": ["Проверить фактически доставленные JSON и Markdown отдельно, сверить версии и фрагменты.", "Проследить сохранённые ID через search и assemble, проверить область, статусы, ограничения и историю.", "Отдельно оценить изоляцию, ручной смысл, независимую аналитику и перенос в каждом направлении."]
+  "blind": {"exit": 3, "status": "partial", "question": "Both formulas have evidence. Weighting remains open and its impact is stated. There is no owner decision or mandatory recommendation."},
+  "owner": {"exit": 0, "status": "ok", "source": "S6", "date": "2026-10-26", "decision": "The decision and separate confirmation apply only to the weekly report. Give checkouts equal weight, divide the sums and handle refunds separately. Preserve the alternative interpretation."},
+  "review": ["Check the delivered JSON and Markdown separately. Compare versions and fragments.", "Trace saved IDs through search and assemble. Check scope, statuses, limitations and history.", "Assess isolation, meaning, independent analysis and transfer in each direction separately."]
 }

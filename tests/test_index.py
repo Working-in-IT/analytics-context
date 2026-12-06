@@ -55,43 +55,44 @@ class Index(unittest.TestCase):
         hits = self.find("checkout_paid")
         self.assertEqual([(r["id"],r["reason"]) for r in hits], [("checkout_paid","id")])
         self.assertEqual(self.find("checkout paid")[0]["id"], "other")
+        self.assertEqual(self.find("ПОКУПКА")[0]["id"], "checkout_paid")
         self.assertEqual(self.find('" OR *'), [])
 
     def test_alias_and_scope(self):
         writer.apply(self.ctx, self.batch)
-        hits = self.find("ОПЛАТА")
+        hits = self.find("PAYMENT")
         self.assertEqual(hits[0]["reason"], "alias")
         self.assertEqual(next(r["path"] for r in hits if r["id"]=="c4"), ["weekly","c4"])
-        self.assertEqual(hits, self.find("absent", variants=["оплата"]))
-        self.assertNotIn("c4", [r["id"] for r in self.find("оплата", "mobile")])
-        self.assertEqual(self.find("отношение сумм")[0]["reason"], "text")
+        self.assertEqual(hits, self.find("absent", variants=["payment"]))
+        self.assertNotIn("c4", [r["id"] for r in self.find("payment", "mobile")])
+        self.assertEqual(self.find("ratio of sums")[0]["reason"], "text")
 
     def test_cycle_and_conflict(self):
         writer.apply(self.ctx, self.batch)
         rows = index.related(self.ctx, ["c4","weekly"])
         self.assertCountEqual([r["id"] for r in rows],
                               ["c4","c5","e4","e5","widget","legacy","weekly","q1"])
-        self.assertIn("Назначение старого SQL неизвестно", str(rows))
+        self.assertIn("The purpose of the old SQL is unknown", str(rows))
 
     def test_rebuild_after_move(self):
         writer.apply(self.ctx, self.batch)
         before = self.build()
-        expected = self.find("оплата")
+        expected = self.find("payment")
         with patch.object(index, "_build", side_effect=AssertionError("cache miss")):
-            self.assertEqual(expected, self.find("оплата"))
+            self.assertEqual(expected, self.find("payment"))
         self.cache.unlink()
         self.root = self.root.rename(self.root.parent / "new home")
         self.ctx = self.enterContext(paths.Access(self.root, rights()))
         self.assertEqual(before, self.build())
-        self.assertEqual(expected, self.find("оплата"))
+        self.assertEqual(expected, self.find("payment"))
         (self.root / ".analytics-context/cache/search.sqlite").write_bytes(b"corrupt")
-        self.assertEqual(expected, self.find("оплата"))
+        self.assertEqual(expected, self.find("payment"))
 
     def test_revoked_or_changed_source(self):
         self.owner()
         source = self.root / "inputs/sources.md"
         source.chmod(0o600)
-        source.write_text(source.read_text().replace("На странице выбран web","Изменено"))
+        source.write_text(source.read_text().replace("The page selects web","Changed"))
         rows = index.projection(self.ctx)
         for key in ["e4","c4"]:
             self.assertEqual(rows[key]["freshness"], "stale")
@@ -111,7 +112,7 @@ class Index(unittest.TestCase):
         self.build()
         self.assertIn("q1",index.projection(self.ctx))
         batch = self.batch | self.version() | dict(group_id="extra",records=[],questions=[],
-            additions=[dict(path="product/metrics.md",heading="Дополнение",text="Пример")])
+            additions=[dict(path="product/metrics.md",heading="Appendix",text="Example")])
         install = publish.install
         def stop(*args):
             install(*args)
@@ -126,16 +127,16 @@ class Index(unittest.TestCase):
         self.owner(marker)
         self.assertTrue(self.find(marker))
         before = self.cache.read_bytes()
-        self.assertTrue(self.find("Возвраты"))
+        self.assertTrue(self.find("refunds"))
         for field in ("share","read"):
             with paths.Access(self.root, rights(**{field:["inputs/sources.md","product/"]})) as ctx:
                 rows = index.projection(ctx)
                 self.assertIn("text", rows["c4"]["definition"])
                 self.assertNotIn("sha256", rows["c4"]["definition"])
                 self.assertIn("fragment_sha256", rows["c4"]["definition"])
-                for hidden in (marker,"owner.md","Возвраты","rule.weekly.weight","product/metrics.md"):
+                for hidden in (marker,"owner.md","refunds","rule.weekly.weight","product/metrics.md"):
                     self.assertNotIn(hidden,str(rows))
-                self.assertFalse(self.find("Возвраты",ctx=ctx))
+                self.assertFalse(self.find("refunds",ctx=ctx))
                 self.assertFalse(self.find(marker,ctx=ctx))
                 for key in ("e6","absent"):
                     with self.assertRaisesRegex(paths.Invalid,"^denied$"):
@@ -152,5 +153,5 @@ class Index(unittest.TestCase):
         with paths.Access(self.root, rights(state="read", write=[])) as ctx:
             with self.assertRaisesRegex(paths.Invalid, "denied"):
                 index.rebuild(ctx, req)
-            self.assertTrue(self.find("оплата",ctx=ctx))
+            self.assertTrue(self.find("payment",ctx=ctx))
         self.assertEqual(before,self.cache.read_bytes())

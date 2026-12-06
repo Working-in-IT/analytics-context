@@ -51,12 +51,12 @@
         "rebuild",
         "recover"
       ],
-      "scope": "Сравнение недельных определений и учёт будущего решения владельца"
+      "scope": "Compare weekly definitions and record a future owner decision"
     },
     "confirmation": {
-      "actor": "участник примера",
+      "actor": "example participant",
       "at": "2026-10-26T12:00:00Z",
-      "text": "Подтверждаю показанный план"
+      "text": "I confirm the displayed plan"
     }
   },
   {
@@ -83,13 +83,13 @@
     "additions": [
       {
         "path": "product/metrics.md",
-        "heading": "Виджет",
-        "text": "Отношение сумм за неделю."
+        "heading": "Widget",
+        "text": "Ratio of sums for the week."
       },
       {
         "path": "product/metrics.md",
-        "heading": "Архивный запрос",
-        "text": "Среднее дневных долей без дней с нулевым знаменателем."
+        "heading": "Archived query",
+        "text": "Mean of daily rates excluding days with a zero denominator."
       }
     ],
     "records": [
@@ -97,36 +97,36 @@
         "kind": "object",
         "id": "weekly",
         "type": "metric",
-        "name": "Недельная конверсия",
+        "name": "Weekly conversion",
         "aliases": [
-          "оплата"
+          "payment"
         ]
       },
       {
         "kind": "object",
         "id": "widget",
         "type": "widget",
-        "name": "Виджет",
+        "name": "Widget",
         "aliases": []
       },
       {
         "kind": "object",
         "id": "legacy",
         "type": "query",
-        "name": "Старый SQL",
+        "name": "Old SQL",
         "aliases": []
       },
       {
         "kind": "evidence",
         "id": "e4",
         "path": "inputs/sources.md",
-        "section": "## S4. Карточка BI «Оплата оформлений»"
+        "section": "## S4. BI widget “Checkout payment”"
       },
       {
         "kind": "evidence",
         "id": "e5",
         "path": "inputs/sources.md",
-        "section": "## S5. Сохранённый SQL «Конверсия за неделю», сентябрь"
+        "section": "## S5. Saved SQL “Weekly conversion”, September"
       },
       {
         "kind": "claim",
@@ -137,7 +137,7 @@
         "scope": "web",
         "definition": {
           "path": "product/metrics.md",
-          "section": "## Виджет"
+          "section": "## Widget"
         },
         "evidence": [
           "e4"
@@ -147,7 +147,7 @@
         "approval": "pending",
         "freshness": "unknown",
         "limitations": [
-          "Назначение основной формулы требует решения"
+          "Choosing the primary formula requires a decision"
         ]
       },
       {
@@ -159,7 +159,7 @@
         "scope": "web",
         "definition": {
           "path": "product/metrics.md",
-          "section": "## Архивный запрос"
+          "section": "## Archived query"
         },
         "evidence": [
           "e5"
@@ -169,7 +169,7 @@
         "approval": "pending",
         "freshness": "unknown",
         "limitations": [
-          "Назначение старого SQL неизвестно"
+          "The purpose of the old SQL is unknown"
         ]
       }
     ],
@@ -177,12 +177,12 @@
       {
         "id": "q1",
         "scope": "web",
-        "text": "Как взвешивать недельную долю?",
+        "text": "How should we weight the weekly rate?",
         "options": [
           "c4",
           "c5"
         ],
-        "impact": "Выбор меняет итог"
+        "impact": "The choice changes the result"
       }
     ]
   },
@@ -197,7 +197,7 @@
         "kind": "evidence",
         "id": "e6",
         "path": "inputs/owner.md",
-        "section": "## S6. Решение владельца метрики от 26.10.2026"
+        "section": "## S6. Metric owner decision dated 26.10.2026"
       }
     ],
     "questions": []
@@ -213,17 +213,17 @@
       "id": "rule.weekly.weight",
       "subject": "weekly",
       "relation": "weights_by",
-      "value": "Каждое оформление имеет одинаковый вес. Для недельного отчёта делить суммы. Возвраты рассматриваются отдельно."
+      "value": "Give each checkout equal weight. Divide the sums for the weekly report. Handle refunds separately."
     },
     "scope": "web",
-    "applies_to": "недельный отчёт",
+    "applies_to": "weekly report",
     "evidence": [
       "e6"
     ],
     "confirmation": {
-      "actor": "участник примера",
+      "actor": "example participant",
       "at": "2026-10-26T12:30:00Z",
-      "text": "Использовать вес оформления для недельного отчёта"
+      "text": "Weight by checkout for the weekly report"
     }
   },
   {
@@ -244,7 +244,7 @@
         "actual": "<C>",
         "displaced": "<D>",
         "copy_id": "saved-1",
-        "difference": "Ручное дополнение"
+        "difference": "Manual addition"
       }
     ],
     "dependencies": [
@@ -268,9 +268,9 @@
       "card"
     ],
     "confirmation": {
-      "actor": "участник примера",
+      "actor": "example participant",
       "at": "2026-10-26T13:00:00Z",
-      "text": "Сверил версии, сохранил необходимые изменения и принимаю текущее содержимое карточки"
+      "text": "I compared versions, saved the changes I need and accept the current card contents"
     }
   }
 ]
