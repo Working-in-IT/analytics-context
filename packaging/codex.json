@@ -1,0 +1,15 @@
+{
+  "name": "analytics-context",
+  "version": "0.6.0",
+  "description": "Локальная база знаний для аналитики. Сбор оснований, согласование спорных определений и передача контекста.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Analytics Context",
+    "shortDescription": "Локальная база знаний для аналитики. Сбор оснований, согласование спорных определений и передача контекста.",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ]
+  }
+}

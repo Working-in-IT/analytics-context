@@ -1,0 +1,20 @@
+{
+  "name": "analytics-context-local",
+  "interface": {
+    "displayName": "Analytics Context"
+  },
+  "plugins": [
+    {
+      "name": "analytics-context",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

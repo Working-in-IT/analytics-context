@@ -1,0 +1,12 @@
+{
+  "name": "analytics-context-local",
+  "owner": {
+    "name": "analytics-context"
+  },
+  "plugins": [
+    {
+      "name": "analytics-context",
+      "source": "./plugin"
+    }
+  ]
+}

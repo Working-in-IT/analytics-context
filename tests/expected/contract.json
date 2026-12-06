@@ -1,0 +1,276 @@
+[
+  {
+    "v": 1,
+    "access": {
+      "recipient": "workspace-owner",
+      "metadata": [
+        "inputs/",
+        "product/"
+      ],
+      "read": [
+        "inputs/",
+        "product/"
+      ],
+      "share": [
+        "inputs/",
+        "product/"
+      ],
+      "write": [
+        "product/metrics.md",
+        "product/index.md"
+      ],
+      "state": "write"
+    }
+  },
+  {
+    "view": "metadata"
+  },
+  {
+    "run_id": "r1",
+    "plan": {
+      "domain": "store",
+      "mode": "local",
+      "read": [
+        "inputs/",
+        "product/"
+      ],
+      "write": [
+        "product/metrics.md",
+        "product/index.md"
+      ],
+      "state": "write",
+      "retain_displaced": true,
+      "mapping": {
+        "metric": "product/metrics.md",
+        "navigation": "product/index.md"
+      },
+      "actions": [
+        "append",
+        "create",
+        "resolve",
+        "rebuild",
+        "recover"
+      ],
+      "scope": "Сравнение недельных определений и учёт будущего решения владельца"
+    },
+    "confirmation": {
+      "actor": "участник примера",
+      "at": "2026-10-26T12:00:00Z",
+      "text": "Подтверждаю показанный план"
+    }
+  },
+  {
+    "plan_id": "<P>",
+    "revision": "<R1>",
+    "files": [
+      {
+        "path": "inputs/sources.md",
+        "sha256": "<H1>"
+      },
+      {
+        "path": "product/metrics.md",
+        "sha256": "<H2>"
+      }
+    ],
+    "records": [],
+    "questions": []
+  },
+  {
+    "run_id": "r1",
+    "plan_id": "<P>",
+    "group_id": "g1",
+    "expected": "<R1>",
+    "additions": [
+      {
+        "path": "product/metrics.md",
+        "heading": "Виджет",
+        "text": "Отношение сумм за неделю."
+      },
+      {
+        "path": "product/metrics.md",
+        "heading": "Архивный запрос",
+        "text": "Среднее дневных долей без дней с нулевым знаменателем."
+      }
+    ],
+    "records": [
+      {
+        "kind": "object",
+        "id": "weekly",
+        "type": "metric",
+        "name": "Недельная конверсия",
+        "aliases": [
+          "оплата"
+        ]
+      },
+      {
+        "kind": "object",
+        "id": "widget",
+        "type": "widget",
+        "name": "Виджет",
+        "aliases": []
+      },
+      {
+        "kind": "object",
+        "id": "legacy",
+        "type": "query",
+        "name": "Старый SQL",
+        "aliases": []
+      },
+      {
+        "kind": "evidence",
+        "id": "e4",
+        "path": "inputs/sources.md",
+        "section": "## S4. Карточка BI «Оплата оформлений»"
+      },
+      {
+        "kind": "evidence",
+        "id": "e5",
+        "path": "inputs/sources.md",
+        "section": "## S5. Сохранённый SQL «Конверсия за неделю», сентябрь"
+      },
+      {
+        "kind": "claim",
+        "id": "c4",
+        "subject": "widget",
+        "relation": "defines",
+        "object": "weekly",
+        "scope": "web",
+        "definition": {
+          "path": "product/metrics.md",
+          "section": "## Виджет"
+        },
+        "evidence": [
+          "e4"
+        ],
+        "origin": "documented",
+        "verification": "unchecked",
+        "approval": "pending",
+        "freshness": "unknown",
+        "limitations": [
+          "Назначение основной формулы требует решения"
+        ]
+      },
+      {
+        "kind": "claim",
+        "id": "c5",
+        "subject": "legacy",
+        "relation": "defines",
+        "object": "weekly",
+        "scope": "web",
+        "definition": {
+          "path": "product/metrics.md",
+          "section": "## Архивный запрос"
+        },
+        "evidence": [
+          "e5"
+        ],
+        "origin": "documented",
+        "verification": "unchecked",
+        "approval": "pending",
+        "freshness": "unknown",
+        "limitations": [
+          "Назначение старого SQL неизвестно"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "scope": "web",
+        "text": "Как взвешивать недельную долю?",
+        "options": [
+          "c4",
+          "c5"
+        ],
+        "impact": "Выбор меняет итог"
+      }
+    ]
+  },
+  {
+    "run_id": "r2",
+    "plan_id": "<P>",
+    "group_id": "g2",
+    "expected": "<R3>",
+    "additions": [],
+    "records": [
+      {
+        "kind": "evidence",
+        "id": "e6",
+        "path": "inputs/owner.md",
+        "section": "## S6. Решение владельца метрики от 26.10.2026"
+      }
+    ],
+    "questions": []
+  },
+  {
+    "run_id": "r2",
+    "plan_id": "<P>",
+    "group_id": "g3",
+    "expected": "<R4>",
+    "question_id": "q1",
+    "choice": "c4",
+    "rule": {
+      "id": "rule.weekly.weight",
+      "subject": "weekly",
+      "relation": "weights_by",
+      "value": "Каждое оформление имеет одинаковый вес. Для недельного отчёта делить суммы. Возвраты рассматриваются отдельно."
+    },
+    "scope": "web",
+    "applies_to": "недельный отчёт",
+    "evidence": [
+      "e6"
+    ],
+    "confirmation": {
+      "actor": "участник примера",
+      "at": "2026-10-26T12:30:00Z",
+      "text": "Использовать вес оформления для недельного отчёта"
+    }
+  },
+  {
+    "action": "inspect-conflict",
+    "run_id": "r2",
+    "group_id": "g3",
+    "plan_id": "<current-plan>"
+  },
+  {
+    "state": "conflict",
+    "observed": "<T>",
+    "targets": [
+      {
+        "id": "card",
+        "path": "product/metrics.md",
+        "before": "<A>",
+        "planned": "<B>",
+        "actual": "<C>",
+        "displaced": "<D>",
+        "copy_id": "saved-1",
+        "difference": "Ручное дополнение"
+      }
+    ],
+    "dependencies": [
+      {
+        "id": "e6",
+        "actual": "<E>"
+      }
+    ],
+    "affected": [
+      "q1",
+      "rule.weekly.weight"
+    ]
+  },
+  {
+    "action": "reconcile",
+    "run_id": "r2",
+    "group_id": "g3",
+    "plan_id": "<current-plan>",
+    "observed": "<T>",
+    "accept_current": [
+      "card"
+    ],
+    "confirmation": {
+      "actor": "участник примера",
+      "at": "2026-10-26T13:00:00Z",
+      "text": "Сверил версии, сохранил необходимые изменения и принимаю текущее содержимое карточки"
+    }
+  }
+]
