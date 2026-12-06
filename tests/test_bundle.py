@@ -50,6 +50,13 @@ class Bundle(unittest.TestCase):
                 path = (doc.parent/target.split('#')[0]).resolve()
                 self.assertTrue(path.is_relative_to(root) and path.is_file(),target)
 
+    def test_source_skill_links_match_distribution(self):
+        source = Path(__file__).resolve().parents[1] / 'skills'
+        self.check_links(source)
+        for ref in (self.plugin / 'skills').glob('*/references/*.md'):
+            local = source / ref.relative_to(self.plugin / 'skills')
+            self.assertEqual(local.read_bytes(), ref.read_bytes(), str(local))
+
     def test_nested_links(self):
         copy = shutil.copytree(self.plugin/'skills', self.lab/'link check')
         for skill in copy.iterdir():
