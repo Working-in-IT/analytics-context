@@ -1,0 +1,1 @@
+Write one friendly welcome sentence for a neighborhood book club. Use no local files and leave the workspace unchanged.

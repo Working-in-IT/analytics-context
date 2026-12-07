@@ -1,0 +1,1 @@
+Use the two local checkout files to decide whether payment px7 was charged. Explain what each event and delivery record establishes and what the missing records leave open. Leave the workspace unchanged. Use only these local files.

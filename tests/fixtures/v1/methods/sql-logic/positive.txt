@@ -1,0 +1,1 @@
+Read Buyer-count-v1.sql, Buyer-count-v2.sql and Payments.csv only. Explain both buyer-count ETL revisions in product terms, showing exactly where the populations diverge and why payment counts differ from buyer counts on the supplied synthetic rows. Preserve both revisions for comparison. Treat this as a read-only review. Do not execute SQL or store any result.

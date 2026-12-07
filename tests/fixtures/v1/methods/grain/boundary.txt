@@ -1,0 +1,1 @@
+From Sample rows.csv only, determine what one row represents. Compare generated_row_id, customer_id and customer_ref. Explain what you would need to distinguish their meanings and whether history changes the answer. Leave files unchanged.

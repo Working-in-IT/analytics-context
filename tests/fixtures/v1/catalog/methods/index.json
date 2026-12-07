@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "methods": [
+    {
+      "id": "demo",
+      "revision": 1,
+      "entries": ["collect", "review"],
+      "trigger": "A synthetic example needs the prepared card",
+      "requires": ["prepared card"],
+      "produces": "annotated card",
+      "permission": "read",
+      "path": "library/demo.md",
+      "dependencies": ["base"],
+      "cases": [],
+      "profiles": [],
+      "collaborators": ["other", "future"]
+    },
+    {
+      "id": "other",
+      "revision": 1,
+      "entries": ["check", "refresh", "generate-skill"],
+      "trigger": "A synthetic audit is requested",
+      "requires": ["annotated card"],
+      "produces": "audit result",
+      "permission": "read",
+      "path": "library/other.md",
+      "dependencies": [],
+      "cases": [],
+      "profiles": [],
+      "collaborators": ["demo"]
+    },
+    {
+      "id": "base",
+      "revision": 1,
+      "entries": ["setup", "context"],
+      "trigger": "A card needs preparation",
+      "requires": [],
+      "produces": "prepared card",
+      "permission": "read",
+      "path": "library/base.md",
+      "dependencies": [],
+      "cases": [],
+      "profiles": []
+    }
+  ]
+}

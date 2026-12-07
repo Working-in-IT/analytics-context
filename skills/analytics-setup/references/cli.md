@@ -23,7 +23,7 @@ Check `$LASTEXITCODE` and `issues`. Use relative paths with forward slashes and 
 
 ## Request and response
 
-For each request, merge `v` and `access` with the operation body at the top level. Avoid duplicate keys. Supply the actual permissions each time, including any recent restrictions. This first `inspect` request lists names without reading contents.
+For each request, merge `v` and `access` with the operation body at the top level. Avoid duplicate keys. Build `access` from current permissions for every request, including collection, inspection and replay. Use exact permitted `read` and `share` paths where a recursive grant would cover denied descendants. Apply revocations before the next request, including in `metadata` grants for the names the caller can list and disclose. This first `inspect` request lists names without reading contents.
 
 ```json
 {"v":1,"access":{"recipient":"workspace-owner","metadata":["inputs/","notes/"],"read":[],"share":["inputs/","notes/"],"write":[],"state":"none"},"view":"metadata"}
@@ -39,7 +39,7 @@ A trailing slash selects a subtree. Other paths match exactly, relative to the r
 | `write` | Modify listed targets |
 | `state` | Access private files in `.analytics-context/` with `none`, `read`, or `write` |
 
-After setup, inspection requires at least `state=read`. For the examples below, once the owner grants permission, copy `metadata` into `read`, set `write` to `["notes/terms.md"]`, and set `state` to `write`. For retrieval, narrow `write` to `[]` and `state` to `read`. Drop `view` when switching operations.
+After setup, inspection requires at least `state=read`. For the examples below, populate `read` and `share` only with paths covered by their respective permissions. Apply a separate `write` grant for `["notes/terms.md"]` and `state=write` if authorized. For retrieval, narrow `write` to `[]` and `state` to `read`. Drop `view` when switching operations.
 
 The only supported recipient, `workspace-owner`, sees the subset currently authorized for the owner. The client must authenticate permissions and confirmations. Anyone with direct file access can bypass CLI restrictions. Keep documents with mixed permissions, logs, indexes, and old copies away from recipients with narrower access. Stop the transfer if you cannot enforce that separation.
 
@@ -57,17 +57,25 @@ Run `inspect` with `view=metadata` to get names and types in `files`. Agree on t
 
 ### Preview the exact plan
 
-Before the first write and whenever the plan changes, call `preview-plan` with `v`, `access`, and the proposed `plan` object. This operation writes nothing and neither traverses nor checks source contents. In a new directory, `state=none` suffices. In a configured workspace, use `state=read` or `write` and permission to read and share the entire previous plan. The `approve` operation checks paths on disk and permissions for the new plan.
+Before the first write and whenever the plan changes, call `preview-plan` with `v`, `access`, and the proposed `plan` object. This is a read-only operation. Standard previews use plan metadata. Migration previews also read the authorized legacy workspace to calculate its current revision. In a new directory, `state=none` suffices. In a configured workspace, use `state=read` or `write` and permission to read and share the entire previous plan. The `approve` operation checks paths on disk and permissions for the new plan.
 
-Show the owner the complete returned `plan`, `plan_id`, `previous_plan_id` (null on first setup), `changes`, and `fingerprint`. Each changed field has `before` and `after` values. Lists also show `added` and `removed`.
+Show the owner the complete returned `plan`, `plan_id`, `previous_plan_id` (null on first setup), `changes`, `workspace_format`, and `fingerprint`. Include `source_map` and `migration` when present. Each changed plan field has `before` and `after` values. Lists also show `added` and `removed`.
+
+You can include a `source_map` array alongside `plan`. A row requires a unique short `id`, a source `kind`, an `access` value (`available`, `metadata-only`, `denied`, or `unverified`), and either a workspace-relative `path` or an external `locator`. Optional `owner`, `priority` and `depth` fields are nonempty strings. Optional `targets` lists exact proposed workspace paths. Use a trailing slash in `path` for a directory. For example, a restricted external system can be described as follows.
+
+```json
+{"source_map":[{"id":"warehouse","kind":"warehouse","locator":"catalog:training","access":"denied","owner":"Example data team","priority":"after policy review","depth":"Request a scoped extract"}]}
+```
+
+A standard preview returns the map as supplied and uses it only as metadata. Include only metadata the recipient can see. Keep credentials out of the map. The CLI refuses a plan whose read scope would open or traverse a local `denied` or `metadata-only` path. Use exact permitted siblings to exclude restricted descendants from recursive grants. Metadata-only paths can still be listed under separate metadata and disclosure permissions. A migration also refuses if its required legacy snapshot would read a restricted path. The source map never grants read, share, write or connector access. Inventory `targets` are proposals. Only the approved plan and current permissions determine write destinations.
 
 Explain exact files in `read_files` and directories in `read_directories`. A trailing slash includes descendants and future files within current `read` and `share` permissions. Get explicit agreement for recursive access. Writes stay limited to named files. A request to update the workspace, a file mention, or broad permissions alone cannot authorize a plan change.
 
 ### Record approval
 
-Wait for an explicit reply to the displayed plan. Send the unchanged plan to `approve` with a new `run_id`, the copied `fingerprint`, and a `confirmation` containing `actor`, UTC `at`, the actual reply in `text`, and `confirmed=true`. The separate confirmation format for `resolve` and `recover` appears below.
+Wait for an explicit reply to the displayed proposal. Send the unchanged `plan` and `source_map` (if supplied) to `approve` with a new `run_id`, the copied `fingerprint`, and a `confirmation` containing `actor`, UTC `at`, the actual reply in `text`, and `confirmed=true`. The separate confirmation format for `resolve` and `recover` appears below.
 
-The fingerprint binds the physical directory, store, active plan generation, previous plan, and proposed plan. If any change, preview again, show the result, and request fresh approval. Replaying an identical successful approval for the active plan leaves it unchanged. Existing stores remain readable. Older approval requests without a fingerprint fail. The CLI checks the match and presence of confirmation. Only the participants can verify that the person saw and accepted this exact version.
+The fingerprint binds the physical directory, store, active plan generation, previous and proposed plans, target workspace format, and any source map or migration details. A changed plan or map requires a fresh preview and confirmation. A change to the map alone does not change `plan_id`. The CLI stores the displayed map in the private approval receipt with the actual confirmation. Both `preview-plan` and `approve` still accept requests without a map. An exact approval replay for the active plan leaves the workspace unchanged. A fingerprint is required. Only the participants can verify that the person saw and accepted this exact version.
 
 Replace every placeholder and example value below. **Never use sample text as a person's reply.** Include every destination in `mapping`. Resolving a rule requires the `metric` key. The core retains displaced versions to check for late edits. Without retention permission it cannot replace an existing note.
 
@@ -75,7 +83,18 @@ Replace every placeholder and example value below. **Never use sample text as a 
 {"run_id":"setup1","fingerprint":"COPY FROM PREVIEW","plan":{"domain":"library","mode":"local","scope":"Library loans","read":["inputs/","notes/"],"write":["notes/terms.md"],"state":"write","retain_displaced":true,"mapping":{"metric":"notes/terms.md"},"actions":["create","append","resolve","recover","rebuild"]},"confirmation":{"confirmed":true,"actor":"Participant name","at":"2026-01-01T10:00:00Z","text":"Actual reply to the displayed plan"}}
 ```
 
-Approval returns `plan_id` and `revision`. Run `inspect` with `{"view":"current"}` for `files` with SHA-256 hashes, `records`, and `questions`. With full permissions, copy `plan_id` and use the opaque `revision` as `expected` for the next change. Never calculate it yourself. Inspect again after edits.
+Approval returns `plan_id` and `revision`. Run `inspect` with `{"view":"current"}` for `files` with SHA-256 hashes, `records`, and `questions`. Under partial permissions, current inspection returns only the permitted view, such as a readable sibling of a revoked path. Plan replacement and full-plan writes require current read and share coverage of the entire active plan. Leave the proposed changes pending when that coverage is unavailable. With full permissions, copy `plan_id` and use the opaque `revision` as `expected` for the next change. Never calculate it yourself. Inspect again after edits.
+
+### Move an existing workspace to format 3
+
+New workspaces start at format 3. The JSON request and response still use `v=1`. The current CLI reads workspace formats 1 and 2 as they stand. To activate format 3, preview the current or a revised plan. `migration` gives the notice, previous and target formats, reader compatibility, backup requirements, and `base_revision`. The fingerprint binds that legacy revision as well as the plan. An unchanged plan still requires fresh approval for the migration.
+
+1. Recover or reconcile unfinished write groups. Migration returns `conflict` while an earlier group remains unresolved.
+2. Close all clients and copy the entire workspace, including `.analytics-context/`, to a separate private location. Keep the closed backup until you no longer need to roll back. Upgrade all clients before approval. The 0.6.1 CLI rejects current inspection, apply, recover, and approval on a format 3 workspace.
+3. Show the complete preview and get the owner's confirmation. Send `approve` with a new `run_id`. The CLI stores the immutable approval and plan before atomically activating the workspace marker. If approval is interrupted, retry the same request and `run_id`. Retry can finish activation while the legacy base still matches, or return the already active result. If the base changed, obtain a fresh preview and approval with a new `run_id`.
+4. Fetch the new `revision` before submitting new writes. Migration keeps the same `plan_id` when the plan is unchanged, and the previous revision cannot authorize a new write. To roll back, close the clients and restore the closed backup to a separate directory. That copy contains the work saved as of the backup. Later writes remain in the upgraded workspace.
+
+From a source checkout, set `AC_TEST_LEGACY_061_ZIP` to the official 0.6.1 release ZIP and run `python3 -m unittest -v tests.test_migration_v1` to exercise both CLIs against disposable workspaces. The test verifies the pinned archive digest before extracting its CLI. Without this setting, the tests that invoke 0.6.1 are skipped.
 
 ## Check the runtime and choose a scope
 
@@ -178,6 +197,26 @@ Keep the following fields distinct.
 | `freshness` | `unknown`, `current`, `needs_review`, `stale` |
 
 Document verification in `check` with `subject`, `method`, UTC `at`, and `scope`. A hypothesis without direct evidence requires `origin=inferred`, an `explanation`, `verification=unchecked`, and nonempty `limitations`.
+
+### Record a relation or a source descriptor
+
+Workspace format 3 supports two types of `fact` in the existing `records` array of `validate` and `apply`. Set `scope` to the approved plan's `domain`. Include every referenced record ID exactly once in `depends_on`, including the endpoints or source evidence and the previous version, if any. Scoped dependencies must use the same domain. Each finding needs current evidence or an existing owner decision in that domain. For a successor, use a fresh ID and set `previous` to the current registered version of the same type. The original observation stays in history. Replay the original run ID, group ID and body to get `unchanged`. A new group that reuses a fact ID conflicts.
+
+For a relation, use object or claim IDs as `from` and `to`. Give the directed relation a `predicate`, a start date and an exclusive end date in `YYYY-MM-DD` format. Use `null` for an open end.
+
+```json
+{"kind":"fact","id":"branch-loan","type":"relation","scope":"library","depends_on":["branch","loan","guide"],"previous":null,"payload":{"from":"branch","to":"loan","predicate":"defines","valid_from":"2026-01-01","valid_to":null}}
+```
+
+For a source descriptor, first register its evidence with `apply`. Copy the permitted evidence locator, `fragment_sha256` as `revision`, and `read_at` as `observed_at`. Give the source a responsible person or team in `owner` and add short `limitations`. Set `priority` to `low`, `normal`, or `high`, and `depth` to `metadata` or `fragment`. The optional `destination` must be an approved write path covered by the caller's write access. It records a proposed destination. A source descriptor records an observation from the bound local fragment. Access to an external system requires its own permission and verification.
+
+`source_type` accepts `service_code`, `api`, `warehouse`, `etl`, `bi`, `sql_history`, `events`, `documentation`, `issues_conversations`, and `interview`.
+
+```json
+{"kind":"fact","id":"guide-entry","type":"source","scope":"library","depends_on":["guide"],"previous":null,"payload":{"source_type":"documentation","owner":"Library operations","locator":{"path":"inputs/guide.md","section":"## Renewals"},"revision":"<fragment_sha256 from guide>","observed_at":"<read_at from guide>","evidence":"guide","limitations":["This section covers branch renewals."],"priority":"normal","depth":"fragment"}}
+```
+
+`inspect` and `search` use the authorized record graph, including every dependency and previous version. Generated sections carry the visibility of the findings used to write them. An evidence binding to those sections or a derived document inherits that provenance. Replay and recovery actions that can publish require current write coverage for any declared destination. `assemble` includes visible findings in `packet.facts` and in Markdown. When a finding depends on an owner decision, select the approved purpose to include it in the packet. Use `resolve` for an owner decision and native claims for conclusions checked by `check-answer`. An unsupported payload or mismatched observation returns `invalid`. Unavailable references return `denied`. Conflicts and recovery use the existing group protocol.
 
 ### Record an owner decision
 

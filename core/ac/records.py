@@ -1,9 +1,10 @@
 """Validate proposals and prepare immutable, dependency-labelled writes."""
 from datetime import datetime, timezone
+from graphlib import CycleError, TopologicalSorter
 import json
 import re
 
-from . import links, paths, workspace
+from . import facts, links, paths, workspace
 from .paths import Conflict, Invalid, canonical, digest, identifier, locked
 
 
@@ -13,6 +14,10 @@ class SchemaError(Invalid):
     def __init__(self, pointer, expected, reason="invalid_fields"):
         super().__init__(reason)
         self.detail = {"pointer": pointer, "expected": expected}
+
+
+class InvalidEncoding(Invalid):
+    """The selected source fragment cannot be read as UTF-8."""
 
 
 def _fields(obj, required, optional="", *, pointer=""):
@@ -97,19 +102,19 @@ def _locator(obj):
     return loc
 
 
-def _fragment(raw, loc):
+def _fragment_and_span(raw, loc):
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise Invalid("invalid_encoding") from exc
+        raise InvalidEncoding("invalid_encoding") from exc
     lines = text.splitlines(keepends=True)
     if "lines" in loc:
         lo, hi = loc["lines"]
         if hi > len(lines):
             raise Conflict("missing_lines")
-        return "".join(lines[lo-1:hi])
+        return "".join(lines[lo-1:hi]), (lo - 1, hi)
     if "section" not in loc:
-        return text
+        return text, (0, len(lines))
     headings = list(_headings(lines))
     matches = [(i, depth) for i, depth, name in headings if name == loc["section"]]
     if len(matches) != 1:
@@ -117,7 +122,42 @@ def _fragment(raw, loc):
     start, depth = matches[0]
     end = next((i for i, level, _ in headings if i > start and level <= depth), len(lines))
     # Separator blank lines belong to neither neighbouring section.
-    return "".join(lines[start:end]).rstrip("\r\n")
+    return "".join(lines[start:end]).rstrip("\r\n"), (start, end)
+
+
+def _fragment(raw, loc):
+    return _fragment_and_span(raw, loc)[0]
+
+
+def publication_sections(writes, additions):
+    sections = {}
+    for addition in additions:
+        path, heading = addition["path"], "## " + addition["heading"]
+        excerpt = _fragment(writes[path], {"section": heading})
+        sections.setdefault(path, {})[heading] = digest(excerpt.encode())
+    return sections
+
+
+def _publication_origins(raw, locator, publications):
+    """Treat ambiguous or edited publication boundaries as inseparable."""
+    if not publications:
+        return set()
+    _, (start, end) = _fragment_and_span(raw, locator)
+    inherited = set()
+    for origins, sections in publications:
+        if not sections:
+            inherited.update(origins)
+            continue
+        for heading, expected in sections.items():
+            try:
+                excerpt, (left, right) = _fragment_and_span(raw, {"section": heading})
+            except (Conflict, Invalid):
+                inherited.update(origins)
+                break
+            if digest(excerpt.encode()) != expected or (start < right and left < end):
+                inherited.update(origins)
+                break
+    return inherited
 
 
 def read_section(ctx, locator):
@@ -177,7 +217,7 @@ def bind(ctx, locator, future=None, previous=None):
 _VERSION = ("sha256", "fragment_sha256", "text", "history", "read_at")
 
 
-def append_sections(ctx, additions):
+def append_sections(ctx, additions, *, navigation=None):
     future = {}
     for i, addition in enumerate(additions):
         _fields(addition, "path heading text", "purpose", pointer=f"/additions/{i}")
@@ -198,7 +238,14 @@ def append_sections(ctx, additions):
         future[path] += (("\n\n" if future[path] else "") + section + "\n\n" + text + "\n").encode()
         if _fragment(future[path], dict(section=section)) != (section + "\n\n" + text).rstrip("\r\n"):
             raise Conflict("unbound_section")
-    links.validate(ctx, additions, future)
+    link_sections = links.validate(ctx, additions, future)
+    if navigation is not None:
+        for path, sections in link_sections.items():
+            navigation[path] = {
+                heading: {"sha256": digest(_fragment(future[path], {"section": heading}).encode()),
+                          "paths": sorted(targets)}
+                for heading, targets in sections.items()
+            }
     return future
 
 
@@ -299,6 +346,8 @@ def _parse(row, question, pointer):
         return row | dict(kind="question", status="open")
     if not isinstance(row, dict):
         raise SchemaError(pointer, "A record with a supported kind", "invalid_record")
+    if row.get("kind") == "fact":
+        return facts.parse_fact(row)
     if row.get("kind") == "object":
         _fields(row, "id kind type name aliases", pointer=pointer)
         _text(row["type"], pointer + "/type")
@@ -343,7 +392,7 @@ def _parse(row, question, pointer):
         if not _refs(row["evidence"], pointer + "/evidence", "evidence"):
             raise SchemaError(pointer + "/evidence", "Supply evidence for the update")
     else:
-        raise SchemaError(pointer + "/kind", "One of object, evidence, claim, uncertainty, uncertainty_update", "invalid_kind")
+        raise SchemaError(pointer + "/kind", "One of object, evidence, claim, uncertainty, uncertainty_update, fact", "invalid_kind")
     return row.copy()
 
 
@@ -355,7 +404,77 @@ def _plain(row):
     return row
 
 
-def prepare(ctx, batch):
+def _fact_order(rows):
+    new = {name for name, row in rows.items() if row["kind"] == "fact"}
+    queue = TopologicalSorter({name: sorted(facts.references(row) & new)
+                               for name, row in rows.items() if name in new})
+    try:
+        return list(queue.static_order())
+    except CycleError as exc:
+        raise Conflict("changed_fact") from exc
+
+
+def _validate_fact(ctx, row, lookup, successors, visible):
+    if workspace.current(ctx)["v"] < workspace.FORMAT:
+        raise Invalid("workspace_upgrade_required")
+    scope = row["scope"]
+    if scope != ctx.plan["domain"]:
+        raise Invalid("fact_scope")
+
+    previous = row["previous"]
+    if previous:
+        last = lookup(previous)
+        if (previous not in visible or last["kind"] != "fact" or last["type"] != row["type"]
+                or successors.get(previous, row["id"]) != row["id"]):
+            raise Conflict("changed_fact")
+        successors[previous] = row["id"]
+
+    # Every reference must remain available, including historical dependencies.
+    pending = list(facts.references(row))
+    checked = set()
+    while pending:
+        name = pending.pop()
+        if name in checked:
+            continue
+        checked.add(name)
+        other = lookup(name)
+        if other.get("scope", scope) != scope:
+            raise Invalid("fact_scope")
+        pending.extend(facts.references(other) - checked)
+
+    payload = row["payload"]
+    if row["type"] == "relation":
+        if any(lookup(payload[field])["kind"] not in ("object", "claim") for field in ("from", "to")):
+            raise Invalid("invalid_fact")
+    else:
+        bound = lookup(payload["evidence"])
+        if (bound["kind"] != "evidence" or payload["locator"] != _locator(bound)
+                or payload["revision"] != bound["fragment_sha256"]
+                or payload["observed_at"] != bound["read_at"]):
+            raise Invalid("invalid_fact")
+        if "destination" in payload:
+            path = payload["destination"]
+            if path not in ctx.plan["write"] or not paths.covers(ctx.write, path):
+                raise Invalid("denied")
+
+    # Alternatives and version history are retained as dependencies. They
+    # cannot serve as new proof. A decision is usable only through its actual
+    # owner-authored record in this scope.
+    pending = list(facts.proof_references(row))
+    checked.clear()
+    while pending:
+        name = pending.pop()
+        if name in checked:
+            continue
+        checked.add(name)
+        other = lookup(name)
+        if other["kind"] in ("evidence", "decision"):
+            return
+        pending.extend(facts.proof_references(other) - checked)
+    raise Invalid("unsupported_fact")
+
+
+def prepare(ctx, batch, *, navigation=None):
     """Caller holds the workspace lock. Return writes, registry delta and submitted IDs."""
     if not ctx.full or ctx.state != "write":
         raise Invalid("denied")
@@ -367,13 +486,14 @@ def prepare(ctx, batch):
     for key in ("additions", "records", "questions"):
         if not isinstance(batch[key], list):
             raise SchemaError("/" + key, "An array", "invalid_list")
-    writes = append_sections(ctx, batch["additions"])
+    navigation = {} if navigation is None else navigation
+    writes = append_sections(ctx, batch["additions"], navigation=navigation)
     targets = sorted(writes)
     new_sections = {(a["path"], "## " + a["heading"]) for a in batch["additions"]}
     rows = {}
     seen = set()
     registry = paths.registry(ctx)
-    visible = paths.visible(ctx)
+    visible, _, blocked = paths._view(ctx)
     reserved = {paths.key(k): k for k in registry}
     for field in ("records", "questions"):
         for i, raw in enumerate(batch[field]):
@@ -389,6 +509,7 @@ def prepare(ctx, batch):
         raise Invalid("empty_group")
 
     existing = {}
+
     def prior(name):
         if name in registry and name not in existing:
             if name not in visible:
@@ -402,9 +523,16 @@ def prepare(ctx, batch):
             raise Invalid("invalid_reference")
         return item
 
+    def fact_dependency(name):
+        if name not in rows and name not in visible:
+            raise Invalid("denied")
+        return rows.get(name) or prior(name)
+
     for name, row in rows.items():
+        if row["kind"] == "fact" and name in registry and name not in visible:
+            raise Invalid("denied")
         old = prior(name)
-        if old and _plain(old) != row:
+        if old and (row["kind"] == "fact" or _plain(old) != row):
             raise Conflict("id_conflict")
         if row["kind"] == "evidence":
             row.update(bind(ctx, row, writes, old))
@@ -462,9 +590,16 @@ def prepare(ctx, batch):
                        for e in (ref(i, "evidence") for i in row["evidence"])):
                 raise Invalid("independent_evidence_required")
 
+    fact_order = _fact_order(rows)
+    for name in fact_order:
+        if paths.redact(ctx, rows[name], blocked=blocked) != rows[name]:
+            raise Invalid("denied")
+        _validate_fact(ctx, rows[name], fact_dependency, successors, visible)
+
     # Recheck previously stored references too. A fresh global revision alone
     # does not guarantee that an old claim still cites the same fragment.
     checked = set()
+
     def check(name):
         if name in checked:
             return
@@ -476,7 +611,7 @@ def prepare(ctx, batch):
         if kind == "claim":
             if name not in rows:
                 bind(ctx, row["definition"], writes, row["definition"])
-            for evidence in row["evidence"]:
+            for evidence in facts.proof_references(row):
                 check(evidence)
         elif kind == "evidence" and name not in rows:
             bind(ctx, row, writes, row)
@@ -485,8 +620,14 @@ def prepare(ctx, batch):
             for eid in row["evidence"]:
                 check(eid)
         elif kind == "question":
-            for option in row["options"]:
-                check(option)
+            for name in sorted(facts.references(row)):
+                check(name)
+        elif kind == "decision":
+            for name in [row["rule_id"], *row["evidence"]]:
+                check(name)
+        elif kind == "fact":
+            for name in sorted(facts.proof_references(row)):
+                check(name)
     for name in rows:
         check(name)
 
@@ -513,8 +654,45 @@ def prepare(ctx, batch):
             raise Invalid("missing_provenance")
 
     labels = {}
+    publications = paths.document_origins(ctx)
+    navigation_origins = paths.navigation_sections(ctx)
+    for path, sections in navigation.items():
+        navigation_origins.setdefault(path, []).extend(paths.link_sections(sections))
+    if fact_order:
+        for path, headings in publication_sections(writes, batch["additions"]).items():
+            publications.setdefault(path, []).append((set(fact_order), headings))
+
     def dependencies(name):
         return set((labels.get(name) or visible[name])["paths"])
+
+    def register(name, row, file, deps, old):
+        if not old:
+            try:
+                paths.state_read(ctx, file)
+            except FileNotFoundError:
+                pass
+            else:
+                raise Conflict("id_conflict")
+        label = dict(file=file, paths=sorted(deps),
+                     targets=sorted(set(old.get("targets", [])) | set(targets)))
+        loc = row if row["kind"] == "evidence" else row.get("definition")
+        link_paths = set(old.get("navigation_paths", []))
+        if loc and loc["path"] in navigation_origins:
+            path = loc["path"]
+            raw = writes[path] if path in writes else paths.read_bytes(ctx, path)
+            link_paths.update(_publication_origins(raw, loc, navigation_origins[path]))
+        if link_paths:
+            label["navigation_paths"] = sorted(link_paths)
+        origins = set(old.get("origins", []))
+        if loc and loc["path"] in publications:
+            path = loc["path"]
+            raw = writes[path] if path in writes else paths.read_bytes(ctx, path)
+            origins.update(_publication_origins(raw, loc, publications[path]))
+        if origins:
+            label["origins"] = sorted(origins)
+        labels[name] = label
+        writes[f"{paths.STATE}/{file}"] = canonical(row)
+        return label
 
     for kind in ("object", "evidence", "claim", "question", "uncertainty", "uncertainty_update"):
         for name, row in rows.items():
@@ -536,35 +714,30 @@ def prepare(ctx, batch):
                 deps.add(path)
                 if (path, row["definition"].get("section")) not in new_sections:
                     deps.update(sources(path))
-                for link in [row["subject"], row["object"], *row["evidence"]]:
+                for link in facts.references(row):
                     deps.update(dependencies(link))
                 if not row["evidence"]:
                     deps.update(inputs)
-            elif kind in ("uncertainty", "uncertainty_update"):
-                refs = row["depends_on"] if kind == "uncertainty" else [row["previous"]]
-                for link in [*refs, *row["evidence"]]:
-                    deps.update(dependencies(link))
-            else:
-                for link in row["options"]:
+            elif kind in ("uncertainty", "uncertainty_update", "question"):
+                for link in facts.references(row):
                     deps.update(dependencies(link))
             folder = "decisions" if kind == "question" else "records"
-            file = f"{folder}/{name}.json"
-            if not old:
-                try:
-                    paths.state_read(ctx, file)
-                except FileNotFoundError:
-                    pass
-                else:
-                    raise Conflict("id_conflict")
-            labels[name] = dict(file=file, paths=sorted(deps),
-                                targets=sorted(set(old.get("targets", [])) | set(targets)))
+            label = register(name, row, f"{folder}/{name}.json", deps, old)
             if kind == "uncertainty":
-                labels[name]["guards"] = row["depends_on"]
+                label["guards"] = row["depends_on"]
             elif kind == "uncertainty_update":
                 prev = row["previous"]
                 previous = rows.get(prev) or prior(prev)
-                labels[name].update(previous=prev, guards=[prev] if previous["status"] == "closed" else [])
-            writes[f"{paths.STATE}/{file}"] = canonical(row)
+                label.update(previous=prev, guards=[prev] if previous["status"] == "closed" else [])
+    for name in fact_order:
+        row = rows[name]
+        deps = set()
+        for link in facts.references(row):
+            deps.update(dependencies(link))
+        label = register(name, row, f"records/{name}.json", deps, {})
+        label["kind"] = "fact"
+        if row["previous"]:
+            label["previous"] = row["previous"]
     return writes, labels, list(rows)
 
 

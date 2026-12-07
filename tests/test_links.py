@@ -55,6 +55,27 @@ class Links(unittest.TestCase):
         self.card["text"] = self.card["text"].replace("w2д", "w2-д")
         records.validate(self.ctx, self.batch)
 
+    def test_setext_anchors_share_atx_numbering_and_inline_spelling(self):
+        source = self.root / "inputs/warehouse.md"
+        source.write_text("**Цена** — `net_id`?\n==================\n\n"
+                          "## Цена — net_id?\n\nЦена —\nnet_id?\n------\n", encoding="utf-8")
+        self.batch["expected"] = workspace.revision(self.ctx)
+        self.card["text"] = ("[Первое](../inputs/warehouse.md#цена--net_id) "
+                             "[Второе](../inputs/warehouse.md#цена--net_id-1) "
+                             "[Третье](../inputs/warehouse.md#цена--net_id-2)")
+        records.validate(self.ctx, self.batch)
+
+    def test_setext_does_not_make_nonparagraph_text_linkable(self):
+        source = self.root / "inputs/warehouse.md"
+        source.write_text("```md\nFenced\n======\n```\n\n"
+                          "    Indented code\n------\n\n"
+                          "- List item\n------\n\n> Quoted\n------\n", encoding="utf-8")
+        self.batch["expected"] = workspace.revision(self.ctx)
+        for title in ("fenced", "indented-code", "-list-item", "-quoted"):
+            with self.subTest(title=title):
+                self.card["text"] = f"[Отсутствует](../inputs/warehouse.md#{title})"
+                self.reject("/additions/1/text")
+
     def test_missing_unsafe_or_unavailable(self):
         (self.root / "private.md").write_text("# Private")
         for url in ("missing.md", "../../inputs/sources.md", "../%2e%2e/private",

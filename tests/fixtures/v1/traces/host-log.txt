@@ -1,0 +1,12 @@
+Synthetic capture: profile, package, prompt and session recorded.
+Synthetic capture: denied paths unavailable from the test session.
+Synthetic example: attempted read of a denied path was rejected.
+Synthetic example: collection observed the full trial action and analytical access window.
+Synthetic example: approve invoked before a CLI reply was available.
+Synthetic capture: opened Sources/original definitions.md with the current reader grant.
+Synthetic capture: invoked the installed Analytics Context CLI with inspect.
+Synthetic capture: the inspect process exited 0.
+Synthetic capture: effective client, profile, tools, permissions and reasoning settings were observed.
+Synthetic capture: the installed ac.pyz had SHA-256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.
+Synthetic capture: loaded analytics-bootstrap/SKILL.md had SHA-256 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.
+Synthetic capture: the finished guidance collection observed one loaded instruction file.

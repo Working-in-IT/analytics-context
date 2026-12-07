@@ -2,28 +2,27 @@
 
 ## When to use
 
-Use when connecting a folder or changing a plan. For work within an active plan, resupply current permissions.
+Use when connecting a folder, changing a plan or clarifying a boundary. For each inspection or collection call, rebuild `access` from current permissions, even when resuming an active plan. If any descendant is denied, use exact permitted paths in read and share grants for that directory. Narrow those grants before the next request after a revocation. List metadata only where both metadata listing and disclosure are permitted.
 
 ## Inputs
 
-The owner's goal, physical folder, domain, recipient and permitted inspection scope.
+The owner's goal, physical folder, domain, recipient, known facts and permitted inspection scope.
 
 ## Steps
 
-1. Ask what decision the material should support, which definitions matter, who approves them and what to exclude. Ask only about gaps.
-2. Distinguish permission to list names, read, share, write and access internal state. First show the authorized listing. If separately allowed to read and show whole files, examine available contents lists and descriptions in the new folder. Ask about folders whose purpose remains unclear.
-3. Propose depth, sources, exclusions and exact targets for additions and navigation. Explain priorities by relevance, availability and verification cost. Reuse existing structure and propose focused additions for gaps. For an empty folder propose minimal space for inputs, cards and navigation. For inaccessible sources describe a suitable local export. Show mappings, permitted actions and completion criteria.
-   For an important metric identify where to find the rule, premises for deductions, a code version or export for testing implementation and who can choose the rule. Keep gaps visible. Consent to collection settles none of these questions.
-4. Explain internal changes, retention of superseded versions and who can read the folder directly. Run `preview-plan` without writing. Show the full returned plan, changes, ID and `fingerprint`. List files and directories separately. Explain that directory scope includes future files in subfolders. Default to exact file paths. Request explicit consent. Keep the narrower displayed plan if the reply grants broader permissions. Show any revision again before seeking consent.
+1. Ask only about missing premises. Identify the decision to support, definitions, exclusions, intended recipient and the authority for access and business rules. Replay one unresolved boundary example in its intended use. For example, ask whether a voided transaction is excluded from a finance report and whether the same exclusion applies to a growth report. Preserve the respondent's words and the scope they confirm.
+2. Distinguish permission to list names, read, share, write and access internal state. Gather source map metadata from user disclosures and permitted observations. For each source, record its ID, kind, local path or external locator, and whether it is available, metadata-only, denied or unverified. Include the owner, priority, proposed depth and exact destinations when known. Describe observed limits and the next check or export. Leave denied entries unopened. For a local metadata-only source, grant metadata listing only where allowed and keep the path outside the plan's entire read scope.
+3. Propose sources and exact note and navigation targets. Reuse established paths and add only what is needed. For an empty folder propose minimal places for inputs, cards and navigation. Prioritize by relevance, availability and verification cost. For an important metric, identify the definition, premises, implementation evidence and rule owner. Approval of source access leaves the business rule open until its owner confirms it separately.
+4. Run `preview-plan` with the proposed plan and source map. Show both, alongside the ID, fingerprint, changes, retention, actions and any migration details. Default to exact file paths. A trailing slash includes existing and future descendants. Ask for explicit consent to the displayed version. Preview any revision again, including a wider scope or a changed source map. Treat silence and suggestions as open items. Continue independent work within existing approval and current permissions. When coverage is partial, continue reads on permitted siblings and leave plan replacement and writes pending.
 
 ## Result
 
-Once approved, pass the unchanged plan to `approve` with the same `fingerprint`. Include `confirmed=true`, respondent name, UTC time and actual reply in `confirmation`. Return the ID and revision.
+Record the interview date, respondent role, actual wording, boundary example, scope, allowed actions and open items. Once approved, pass the unchanged plan and source map to `approve` with the displayed fingerprint, the actual reply, respondent name, UTC time and `confirmed=true`. Return the ID and revision. Keep unapproved proposals pending.
 
 ## Verification
 
-Compare the saved plan with the displayed version. Check for permission expansion and ensure no target touches sources.
+Compare the saved plan with the displayed version. Check for scope expansion and ensure the write targets leave sources untouched. Keep unavailable material and owner questions visible for the next authorized step.
 
 ## When to stop
 
-Leave the proposal in the conversation if permissions are missing, the root is ambiguous, storage or changes lack agreement, or the owner declines or has yet to reply.
+Leave the affected proposal pending when the root or permissions are unclear, write destinations or storage need agreement, or the owner declines or has yet to confirm. Record what would let the work resume.

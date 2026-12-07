@@ -1,0 +1,1 @@
+Write one friendly sentence welcoming a new teammate. Use only this message.

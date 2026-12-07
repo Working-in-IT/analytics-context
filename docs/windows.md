@@ -1,4 +1,4 @@
-# Analytics Context 0.6.1 on Windows
+# Analytics Context 1.0.0-alpha.1 on Windows
 
 The Windows backend targets local NTFS. **Native Windows testing and transfers between macOS and Windows are still pending.** Use a separate copy in a trusted directory with one owner. For a live demonstration, use a Mac where you have already tested the workflow.
 
@@ -13,7 +13,7 @@ $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($f
 py -3 -X utf8 .\ac.pyz doctor
 ```
 
-For this release, expect `version=0.6.1`, `platform=win32`, `backend=windows-ntfs`, and `workspace_checked=false`. This loads the platform backend and tests Python and SQLite in memory. Check project permissions, actual writes, Codex behavior, and skill installation separately. See the [CLI protocol](cli.md) for sending JSON.
+For this prerelease, expect `version=1.0.0-alpha.1`, `platform=win32`, `backend=windows-ntfs`, and `workspace_checked=false`. This loads the platform backend and tests Python and SQLite in memory. Check project permissions, actual writes, Codex behavior, and skill installation separately. See the [CLI protocol](cli.md) for sending JSON.
 
 ## How the backend handles files
 

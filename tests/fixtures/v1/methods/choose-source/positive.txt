@@ -1,0 +1,1 @@
+Using only catalog.md, give a read-only source recommendation for Order Operations to investigate web orders that moved into shipped during April 2026 UTC. Explain the candidates and exclusions. Do not query or save anything.

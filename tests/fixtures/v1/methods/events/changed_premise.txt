@@ -1,0 +1,1 @@
+Using only the two local checkout files, assess whether the supplied mobile checkout click can be linked to an order. Explain the scope of the answer and whether it proves consumer receipt. Leave the workspace unchanged.

@@ -1,0 +1,4 @@
+generated_row_id,customer_id,customer_ref,partition_date
+r1,c1,k10,2026-04-04
+r2,c2,k20,2026-04-04
+r3,c3,k30,2026-04-04

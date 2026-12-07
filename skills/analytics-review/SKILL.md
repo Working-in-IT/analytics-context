@@ -15,6 +15,15 @@ On macOS first run `python3 "<skill-directory>/scripts/ac.pyz" doctor` without a
 
 Run `python3 "<skill-directory>/scripts/ac.pyz" OP --root "<workspace-root>"`. Use the physical directory containing this SKILL.md and the authorized root. Replace OP with the operation. Supply one JSON object on stdin with current permissions in `access` on every operation. Stop if the installation is incomplete.
 
+Set `access.recipient` to the CLI contract literal `workspace-owner`. Keep the actual role and purpose in the question. Build the grants from that recipient’s current permissions, using exact permitted paths and state access. The literal grants no additional access.
+
+When asked whether similarly named or aliased metrics agree, read the
+[review method index](references/library/index.json) and select the comparison
+guide. Keep comparison read-only. For a consequential reporting-rule dispute
+or a request to record an owner ruling, select the decision guide from that
+index and follow the workflow below. If the requested source and action are
+explicitly denied, respect that boundary without opening the guide.
+
 ## Review a decision
 
 In the approval request, saved decision and final reply, explain consequences through formula meaning and scope. Do not calculate metrics, trends or differences. Leave calculations to the analyst. If a boundary has multiple readings, specify the uncertainty and how to test it. Never attribute unstated details to the owner.
@@ -30,4 +39,4 @@ Before using a file outside the saved scope or adding an action, run `preview-pl
 3. Ask which option the owner chooses, where it applies and for what purpose. Phrase the rule so replacing a widget preserves its meaning. Show exact wording and independent support. Ask the owner to confirm the rule, scope, primary purpose name and each equivalent name with identical boundaries. Include period and report where limiting. Never guess a year or broaden names. Separately show which implementation matches, how it was checked and what remains unknown. Without explicit confirmation leave the question open.
 4. With write permission send `resolve` the revision from pending as `expected`, the plan, run, group and question IDs, `choice`, a `rule` with its own ID and text, `scope`, `applies_to`, `rule_evidence` and actual `confirmation`. Include confirmed alternative names as `purpose_aliases` and preserve their actual confirmation. Omit the field when there are none. Supply one rule evidence ID or an empty list if only the owner's reply supports the rule. Keep SQL, filters and their evidence with separate claims. Use `choice` to link the selected alternative for comparison.
 5. If evidence mixes roles, stop and agree how to separate it. Never automatically remove links or reaffirm old decisions. On conflict reread changes, preserve manual edits and seek fresh approval for changed meaning.
-6. Check the receipt, question state via `pending` and applicability in a fresh packet via `search` and `assemble`. Assemble without a purpose to see `packet.purposes`. Test selection by `purpose_id` and by confirmed name in `applies_to` in separate calls. Clarify on `ambiguous_purpose`. Return purpose, decision and rule IDs and report implementation verification separately. Retain alternative history and remaining limitations.
+6. Check the receipt, question state via `pending` and applicability in a fresh packet via `search` and `assemble`. Assemble without a purpose to see `packet.purposes`. Test selection by `purpose_id` and by confirmed name in `applies_to` in separate calls. Clarify on `ambiguous_purpose`. Return purpose, decision and rule IDs and report implementation verification separately. Retain the alternatives and their source locators, confirmation text, revision history and remaining limitations. To inspect another purpose or hand off to another reader, assemble a new packet with their access and intended use. Keep the question open when that use has no applicable decision.

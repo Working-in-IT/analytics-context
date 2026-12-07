@@ -8,11 +8,22 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r'\]\(\s*<?([^\s)>]+)|^\s*\[[^\]]+\]:\s*<?([^\s>]+)|(?:^|[\s<])(https?://[^\s>]+)')
+_QUOTE = re.compile(r'^(?: {0,3}>[ \t]?)+')
 
 
-def lines(path):
+def prose_lines(text, *, quote_aware=False):
     fence = None
-    for number, line in enumerate(path.read_text(encoding='utf-8-sig').splitlines(), 1):
+    depth = 0
+    for number, line in enumerate(text.splitlines(), 1):
+        if quote_aware:
+            quote = _QUOTE.match(line)
+            level = quote[0].count(">") if quote else 0
+            if fence and level > depth:
+                continue
+            if level != depth:
+                depth, fence = level, None
+            if quote:
+                line = line[quote.end():]
         if fence:
             if re.fullmatch(re.escape(fence) + r'*\s*', line.strip()):
                 fence = None
@@ -20,6 +31,10 @@ def lines(path):
             fence = match[1]
         else:
             yield number, line
+
+
+def lines(path):
+    yield from prose_lines(path.read_text(encoding='utf-8-sig'))
 
 
 def anchors(path):

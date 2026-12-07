@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -9,6 +8,15 @@ import unittest
 import zipfile
 
 from tools.build import build
+from tools.check_links import links, resolve
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def references(root):
+    return {path.relative_to(root).as_posix(): path.read_bytes()
+            for folder in root.glob('*/references') for path in folder.rglob('*') if path.is_file()}
 
 
 class Bundle(unittest.TestCase):
@@ -38,24 +46,23 @@ class Bundle(unittest.TestCase):
                             metadata=['inputs/'], share=['inputs/'], read=[], write=[], state='none'))
                 self.assertEqual(json.loads(invoke('inspect','--root',root,payload=body))['status'],'ok')
                 self.assertFalse(list(root.iterdir()))
-                import re
-                for ref in re.findall(r'references/[\w.-]+\.md', (copy/'SKILL.md').read_text()):
-                    self.assertTrue((copy/ref).is_file(), ref)
+                self.check_links(copy)
 
     def check_links(self, root):
         for doc in root.rglob('*.md'):
-            for target in re.findall(r'\]\(([^)]+)\)',doc.read_text()):
-                if '://' in target or target.startswith('#'):
+            for _, target in links(doc):
+                if target.startswith(('https://', 'http://')):
                     continue
-                path = (doc.parent/target.split('#')[0]).resolve()
-                self.assertTrue(path.is_relative_to(root) and path.is_file(),target)
+                try:
+                    self.assertTrue(resolve(root, doc, target).is_file(), target)
+                except (OSError, ValueError) as error:
+                    self.fail(f'{doc}: {target} ({error})')
 
     def test_source_skill_links_match_distribution(self):
-        source = Path(__file__).resolve().parents[1] / 'skills'
-        self.check_links(source)
-        for ref in (self.plugin / 'skills').glob('*/references/*.md'):
-            local = source / ref.relative_to(self.plugin / 'skills')
-            self.assertEqual(local.read_bytes(), ref.read_bytes(), str(local))
+        source = ROOT / 'skills'
+        for skill in source.glob('*/SKILL.md'):
+            self.check_links(skill.parent)
+        self.assertEqual(references(source), references(self.plugin / 'skills'))
 
     def test_nested_links(self):
         copy = shutil.copytree(self.plugin/'skills', self.lab/'link check')
@@ -90,8 +97,30 @@ class Bundle(unittest.TestCase):
             self.assertEqual((skill/'scripts/ac.pyz').read_bytes(), app.read_bytes())
             self.assertIn('PowerShell', (skill/'SKILL.md').read_text(encoding='utf8'))
 
+    def test_operator_fixtures_are_excluded(self):
+        fixtures = ROOT / 'tests/fixtures/v1'
+        private_files = [fixtures / 'obligations.json', *(fixtures / 'methods').rglob('*')]
+        excluded = {path.read_bytes() for path in private_files if path.is_file()}
+        for path in self.out.rglob('*'):
+            if not path.is_file():
+                continue
+            with self.subTest(path=path.relative_to(self.out)):
+                self.assertTrue({'tests', 'fixtures'}.isdisjoint(path.relative_to(self.out).parts))
+                self.assertNotEqual(path.name, 'obligations.json')
+                self.assertNotIn(path.read_bytes(), excluded)
+                if path == self.out / 'ac.pyz':
+                    with zipfile.ZipFile(path) as archive:
+                        for name in archive.namelist():
+                            self.assertNotIn(archive.read(name), excluded, name)
+
     def test_clean_payload(self):
-        self.assertEqual(len(list((self.plugin/'skills').iterdir())),4)
+        sources = {doc.parent.name for doc in (ROOT / 'skills').glob('analytics-*/SKILL.md')}
+        self.assertEqual({skill.name for skill in (self.plugin / 'skills').iterdir()}, sources)
+        for skill in sources:
+            copy = self.plugin / 'skills' / skill
+            index = json.loads((copy / 'references/library/index.json').read_bytes())
+            for method in index['methods']:
+                self.assertTrue((copy / 'references' / method['path']).is_file(), method['path'])
         with zipfile.ZipFile(self.out/'ac.pyz') as archive:
             for name in archive.namelist():
                 self.assertRegex(name,r'^(?:__main__|ac/[a-z_]+)\.py$')

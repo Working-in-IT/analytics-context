@@ -4,21 +4,17 @@ Give the next analyst or agent a starting point. Analytics Context records what 
 
 The guides and CLI are in English. The agent can interview you and answer in your language. It preserves original quotes and follows the language of your workspace when writing notes.
 
+[1.0.0-alpha.1 release notes](RELEASE-NOTES.md) describe the tested scenarios, outstanding checks and upgrade precautions for this early preview.
+
 [Install from ZIP](#install-from-zip) · [CLI reference](docs/cli.md) · [Windows](docs/windows.md) · [Development and tests](docs/development.md)
 
 ## Install in Codex
 
-Use a recent Codex CLI with `codex plugin` support, Git, and Python 3.11+ with SQLite FTS5 and serialization. Run `codex login` if you are signed out. No Python packages or separate database server are required.
+Use a Codex CLI with `codex plugin` support and Python 3.11+ with SQLite FTS5 and serialization. Run `codex login` if you are signed out. No Python packages or separate database server are required.
 
 macOS is the tested platform. Windows support targets local NTFS and still needs native verification. Read the [Windows precautions](docs/windows.md) before writing. Start with a disposable folder outside cloud sync.
 
-```sh
-codex plugin marketplace add Working-in-IT/analytics-context --ref v0.6.1
-codex plugin add analytics-context@analytics-context-local
-codex plugin list
-```
-
-Look for Analytics Context in the list. If the marketplace already exists, see [Updating](#updating). Start a new chat after installation.
+Use [the prerelease ZIP](#install-from-zip) in a separate Codex profile for evaluation. If the marketplace already exists in your test profile, see [Updating](#updating). Start a new chat after installation.
 
 ## Try it in an empty folder
 
@@ -84,7 +80,7 @@ Use a trusted, single-owner folder. Anyone with direct file access can read hist
 
 ## Install from ZIP
 
-Download the [0.6.1 ZIP](https://github.com/Working-in-IT/analytics-context/releases/download/v0.6.1/analytics-context-0.6.1.zip) and [SHA256SUMS](https://github.com/Working-in-IT/analytics-context/releases/download/v0.6.1/SHA256SUMS). Compare the digest using `shasum -a 256` or PowerShell `Get-FileHash` on the ZIP. Extract it to a permanent location. From the directory containing `ac.pyz` and `plugin/`, run the following commands. This replaces the Git installation step.
+Use the `analytics-context-1.0.0-alpha.1.zip` and `SHA256SUMS` release assets. Compare the digest using `shasum -a 256` or PowerShell `Get-FileHash` on the ZIP. Extract it to a permanent location. From the directory containing `ac.pyz` and `plugin/`, run the following commands.
 
 ```sh
 codex plugin marketplace add .

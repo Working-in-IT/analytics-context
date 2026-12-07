@@ -4,13 +4,14 @@ from datetime import datetime, timezone
 import json
 import unicodedata
 
-from . import index, paths, records
+from . import facts, index, paths, records
 from .paths import Invalid, canonical, digest, locked, quarantine
 
 SECTIONS = [('knowledge','Basis for conclusions'),('claims','Claims'),('fragments','Definition fragments'),
             ('evidence','Evidence'),('questions','Open questions'),
             ('uncertainties','Conditions and outstanding checks'),
-            ('purposes','Available purposes'),('decisions','Decisions'),('objects','Objects')]
+            ('purposes','Available purposes'),('decisions','Decisions'),('objects','Objects'),
+            ('facts','Typed findings')]
 
 
 def markdown(packet):
@@ -63,13 +64,21 @@ def assemble(ctx,request):
         or limit is not None and (type(limit) is not int or limit<1)):
         raise Invalid('request')
     with locked(ctx):
-        scope, related = index.scoped_related(ctx, ids, scope)
+        selection = None
+
+        def select(label, rows, seeds, required):
+            nonlocal selection
+            graph, selection = _purpose_graph(label, rows, seeds, required, use, purpose_id)
+            return graph
+
+        scope, related = index.scoped_related(ctx, ids, scope, select=select)
         rows = {r['id']:r for r in related}
         if set(ids)-rows.keys() or notes.keys()-rows.keys():
             raise Invalid('denied')
         if notes and not ctx.full:
             raise Invalid('denied')
-        return packet_for(rows,scope,question,use,notes,limit,ctx.full and bool(quarantine(ctx)[2]), purpose_id)
+        return packet_for(rows,scope,question,use,notes,limit,ctx.full and bool(quarantine(ctx)[2]),
+                          purpose_id, selection=selection)
 
 
 def uncertainties(rows):
@@ -160,6 +169,45 @@ def purpose_names(row):
     return {purpose_name(s) for s in [row['applies_to'],*row.get('purpose_aliases',[])] if s}
 
 
+def _purpose_match(scope, row, use, purpose_id):
+    return (purpose_id == purpose_key(scope, row["applies_to"])
+            or bool(use and use in purpose_names(row)))
+
+
+def _current_decision(row, rows):
+    return (row.get("freshness") != "stale" and row["rule_id"] in rows
+            and rows[row["rule_id"]].get("freshness") != "stale")
+
+
+def _with_selected_decisions(rows, selected):
+    return {i: row for i, row in rows.items() if row["kind"] != "decision" or i in selected}
+
+
+def _purpose_graph(scope, rows, seeds, required, use, purpose_id):
+    name = purpose_name(use)
+    candidates = {i for i, row in rows.items() if row["kind"] == "decision"
+                  and _current_decision(row, rows) and _purpose_match(scope, row, name, purpose_id)}
+    graph = facts.close_dependencies(_with_selected_decisions(rows, candidates), required)
+    if set(seeds) - graph.keys():
+        return graph, None
+    reached = {path[-1] for path in index._walk(graph, sorted(set(seeds)), required=required)}
+
+    # Discover an authorized decision only through a reachable question. Its
+    # excluded rule and proof must never provide links to another question.
+    catalog = {i: row for i, row in rows.items()
+               if row["kind"] == "decision" and row["question_id"] in reached}
+    for decision in list(catalog.values()):
+        rule = decision["rule_id"]
+        if rule in rows:
+            catalog[rule] = rows[rule]
+    issues = []
+    purposes, decisions = select_purpose(catalog, scope, use, purpose_id, issues)
+    selected = {d["id"] for d in decisions}
+    if selected != candidates:
+        graph = facts.close_dependencies(_with_selected_decisions(graph, selected), required)
+    return graph, (purposes, decisions, issues)
+
+
 def select_purpose(rows,scope,use,purpose_id,issues):
     # Match each decision independently. An alias approved for one question
     # cannot authorize a second rule even when the canonical labels coincide.
@@ -169,12 +217,11 @@ def select_purpose(rows,scope,use,purpose_id,issues):
         if row['kind']!='decision' or not row.get('applies_to'):
             continue
         key = purpose_key(scope,row['applies_to'])
-        current = (row.get('freshness')!='stale' and row['rule_id'] in rows
-                   and rows[row['rule_id']].get('freshness')!='stale')
+        current = _current_decision(row, rows)
         if current:
             available.append(dict(id=key,label=row['applies_to'],question_id=row['question_id'],
                                   aliases=[s for s in row.get('purpose_aliases',[]) if s]))
-        if key==purpose_id or (name and name in purpose_names(row)):
+        if _purpose_match(scope, row, name, purpose_id):
             matches.append((key,row,current))
     # A stale competitor still prevents automatic reinterpretation of a name.
     counts = Counter(row['question_id'] for _,row,_ in matches)
@@ -186,9 +233,16 @@ def select_purpose(rows,scope,use,purpose_id,issues):
     return available,[row for _,row,current in matches if current]
 
 
-def packet_for(rows,scope,question,use,notes,limit,unfinished=False,purpose_id=None):
-    issues = ['unfinished_group'] if unfinished else []
-    purposes,decisions = select_purpose(rows,scope,use,purpose_id,issues)
+def packet_for(rows,scope,question,use,notes,limit,unfinished=False,purpose_id=None,*,selection=None):
+    if selection is None:
+        issues = []
+        purposes,decisions = select_purpose(rows,scope,use,purpose_id,issues)
+        rows = facts.close_visibility(_with_selected_decisions(rows, {d["id"] for d in decisions}), {})
+    else:
+        purposes,decisions,issues = selection
+    if unfinished:
+        issues.insert(0,'unfinished_group')
+    decisions = [d for d in decisions if d["id"] in rows]
     closed = {d['question_id'] for d in decisions}
     rules = {d['rule_id'] for d in decisions}
     questions = [r for r in rows.values() if r['kind']=='question' and r['id'] not in closed]
@@ -222,7 +276,12 @@ def packet_for(rows,scope,question,use,notes,limit,unfinished=False,purpose_id=N
         claims.append(claim)
         used.update(r.get('evidence',[]))
         used.update(r.get(k) for k in ('subject','object'))
-    if not claims:
+    findings = [row for row in rows.values() if row["kind"] == "fact"]
+    for fact in findings:
+        used.update(facts.references(fact))
+        if fact.get("freshness") == "stale":
+            issues.append(f"recheck:{fact['id']}")
+    if not claims and not findings:
         issues.append('no_applicable_claim')
     label = decisions[0]["applies_to"] if purpose_id and decisions else use
     packet = dict(question=question,scope=scope,applies_to=label,
@@ -230,6 +289,8 @@ def packet_for(rows,scope,question,use,notes,limit,unfinished=False,purpose_id=N
                   questions=questions,decisions=decisions,issues=issues,fragments=compact_definitions(claims),
                   evidence=[r for r in rows.values() if r['kind']=='evidence' and r['id'] in used],
                   objects=[r for r in rows.values() if r['kind']=='object' and r['id'] in used])
+    if findings:
+        packet["facts"] = findings
     if purposes:
         packet["purposes"] = purposes
     if purpose_id:

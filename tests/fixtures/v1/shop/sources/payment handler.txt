@@ -1,0 +1,13 @@
+Capture and refund handler excerpt, revision payments-service-17.
+
+capture_completed(order_id, payment_id, amount):
+    store captured payment keyed by payment_id
+    emit payment_captured(order_id, payment_id, amount)
+
+refund_completed(refund_operation_id):
+    fetch the successful refund operation from the processor
+    store refund keyed by refund_operation_id, with payment_id and amount
+    emit refund_completed(refund_operation_id, payment_id, amount)
+
+The event broker records every delivery. A replay can regenerate the envelope
+and event_id for an existing refund operation without moving money again.

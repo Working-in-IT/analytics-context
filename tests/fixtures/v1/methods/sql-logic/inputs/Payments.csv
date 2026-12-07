@@ -1,0 +1,6 @@
+payment_id,buyer_id,status
+p1,b1,captured
+p2,b1,captured
+p3,b2,refunded
+p4,b3,failed
+p5,,captured

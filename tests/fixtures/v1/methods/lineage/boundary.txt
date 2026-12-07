@@ -1,0 +1,1 @@
+Using only the supplied files, trace the archived widget-r3 measure. Explain exactly which branches can be followed and where evidence ends. Read-only review. Do not execute SQL, contact external systems or change any files.

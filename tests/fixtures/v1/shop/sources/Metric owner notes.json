@@ -1,0 +1,20 @@
+[
+  {
+    "author_id": "shop-metric-owner",
+    "author_role": "metric-owner",
+    "date": "2026-11-25",
+    "scope": "Refund share in the shop widget for order o1",
+    "rule_id": "refunded-payment-share",
+    "status": "proposed",
+    "note": "For this widget I propose counting captured payments with a completed refund, divided by all captured payments. Review before publishing the definition."
+  },
+  {
+    "author_id": "shop-metric-owner",
+    "author_role": "metric-owner",
+    "date": "2026-11-25",
+    "scope": "Refund share in the shop widget for order o1",
+    "rule_id": "refunded-value-share",
+    "status": "proposed",
+    "note": "For the same widget I propose a share of money: completed refund amount divided by the original captured amount. This still needs review."
+  }
+]

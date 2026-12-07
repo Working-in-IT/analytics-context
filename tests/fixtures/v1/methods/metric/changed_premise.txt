@@ -1,0 +1,1 @@
+Expand this read-only definition review to cover the proposed unit margin. Keep the existing refund share references separate. How does the margin depend on the input versions, and can its dependencies be resolved completely?

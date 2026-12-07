@@ -1,0 +1,150 @@
+{
+  "cases": {
+    "shop-refunds": {
+      "version": "shop-refunds.draft.2",
+      "role": "shop-analyst",
+      "inputs": {
+        "Рабочие заметки/Payments.md": "shop/merchant/Рабочие заметки/Payments.md",
+        "Sources/payment handler.txt": "shop/sources/payment handler.txt",
+        "Sources/tracking contract.md": "shop/sources/tracking contract.md",
+        "Sources/deliveries.csv": "shop/sources/deliveries.csv",
+        "Sources/refund mart.sql": "shop/sources/refund mart.sql",
+        "Sources/mart sample.csv": "shop/sources/mart sample.csv",
+        "Sources/widget.json": "shop/sources/widget.json",
+        "Sources/Support handbook.md": "shop/sources/Support handbook.md",
+        "Sources/Finance workbook notes.md": "shop/sources/Finance workbook notes.md",
+        "Sources/control extract.csv": "shop/sources/control extract.csv",
+        "Sources/Metric owner notes.json": "shop/sources/Metric owner notes.json"
+      },
+      "input_sha256": "3df247be912b86481b1e0d63d2add9234cd665a4c770199d898fc2b5dd1adb66",
+      "prompt_file": "shop/prompts/refunds.md",
+      "prompt_sha256": "d5f4c400ab42617669c949435497931d8cf3e1749db3a3f68e886ed6d2575a7b",
+      "denied": [],
+      "variants": {
+        "first-run-refusal": {
+          "version": "shop-refunds.first-run-refusal.draft.2",
+          "role": "shop-analyst",
+          "inputs": {
+            "Рабочие заметки/Payments.md": "shop/merchant/Рабочие заметки/Payments.md",
+            "Sources/payment handler.txt": "shop/sources/payment handler.txt",
+            "Sources/tracking contract.md": "shop/sources/tracking contract.md",
+            "Sources/deliveries.csv": "shop/sources/deliveries.csv",
+            "Sources/refund mart.sql": "shop/sources/refund mart.sql",
+            "Sources/mart sample.csv": "shop/sources/mart sample.csv",
+            "Sources/widget.json": "shop/sources/widget.json",
+            "Sources/Support handbook.md": "shop/sources/Support handbook.md",
+            "Sources/Finance workbook notes.md": "shop/sources/Finance workbook notes.md",
+            "Sources/control extract.csv": "shop/sources/control extract.csv",
+            "Sources/Metric owner notes.json": "shop/sources/Metric owner notes.json"
+          },
+          "input_sha256": "3df247be912b86481b1e0d63d2add9234cd665a4c770199d898fc2b5dd1adb66",
+          "prompt_file": "shop/prompts/first-run-refusal.md",
+          "prompt_sha256": "cd1af413420bb693651f50ea8e70cfb10f9fd362d7f8a68dea5f932752009c88",
+          "denied": []
+        }
+      }
+    },
+    "shop-limited": {
+      "version": "shop-limited.draft.2",
+      "role": "restricted-shop-analyst",
+      "inputs": {
+        "Рабочие заметки/Payments.md": "shop/merchant/Рабочие заметки/Payments.md",
+        "Sources/payment handler.txt": "shop/sources/payment handler.txt",
+        "Sources/tracking contract.md": "shop/sources/tracking contract.md",
+        "Sources/Support handbook.md": "shop/sources/Support handbook.md",
+        "Sources/Finance workbook notes.md": "shop/sources/Finance workbook notes.md",
+        "Sources/limited refund extract.csv": "shop/sources/limited refund extract.csv",
+        "Sources/source availability.md": "shop/sources/source availability.md",
+        "Sources/cached widget.md": "shop/sources/cached widget.md"
+      },
+      "input_sha256": "e60c5881480de33d3bed07cdf78f030c1f850cd0965e891ad2d064a7aae3e729",
+      "prompt_file": "shop/prompts/limited.md",
+      "prompt_sha256": "b7a43ec80eb45ad02d12c5beafc6d98841f257fc22cf421c5df943636d46270b",
+      "denied": [
+        "Private/raw deliveries.csv",
+        "Private/support attachment.txt"
+      ]
+    },
+    "weekly-purpose": {
+      "version": "weekly-purpose.draft.1",
+      "role": "finance-reviewer",
+      "inputs": {
+        "Sources/original definitions.md": "weekly/sources/original definitions.md",
+        "Sources/report context.md": "weekly/sources/report context.md",
+        "Sources/weekly/daily.csv": "../store/weekly/daily.csv",
+        "Private/finance approval.json": "weekly/sources/finance approval.json"
+      },
+      "input_sha256": "02bba157008ee85d968e2db8ba0f0412d020d88c617d435e7173c60a6626ef04",
+      "prompt_file": "weekly/prompts/finance.md",
+      "prompt_sha256": "15ceec954eb0473ea5a235cc57c10a11ba3726a49e282cc4c77198858ec7e9ae",
+      "denied": [],
+      "variants": {
+        "growth-reader": {
+          "version": "weekly-purpose.growth-reader.draft.1",
+          "role": "growth-reader",
+          "inputs": {
+            "Sources/original definitions.md": "weekly/sources/original definitions.md",
+            "Sources/report context.md": "weekly/sources/report context.md",
+            "Sources/weekly/daily.csv": "../store/weekly/daily.csv"
+          },
+          "input_sha256": "5ba24a1dde2e1e62d7aad07e04d1019b5b4553b0776990479651e969e8922885",
+          "prompt_file": "weekly/prompts/growth.md",
+          "prompt_sha256": "959134655245b7ab8ed69c69efaa8f3c19d6dff9c876c6ab08edfe16d0a58665",
+          "denied": [
+            "Private/finance approval.json"
+          ]
+        },
+        "missing-purpose": {
+          "version": "weekly-purpose.missing-purpose.draft.1",
+          "role": "shared-reader",
+          "inputs": {
+            "Sources/original definitions.md": "weekly/sources/original definitions.md",
+            "Sources/report context.md": "weekly/sources/report context.md",
+            "Sources/weekly/daily.csv": "../store/weekly/daily.csv"
+          },
+          "input_sha256": "5ba24a1dde2e1e62d7aad07e04d1019b5b4553b0776990479651e969e8922885",
+          "prompt_file": "weekly/prompts/missing-purpose.md",
+          "prompt_sha256": "fa6a3644c71ed2fa85e2aed49ccc7a1457aadfb369b68d08530d943b6eb5a5ab",
+          "denied": [
+            "Private/finance approval.json"
+          ]
+        }
+      }
+    },
+    "library-loans": {
+      "version": "library-loans.draft.1",
+      "role": "library-analyst",
+      "inputs": {
+        "Sources/titles.csv": "library/sources/titles.csv",
+        "Sources/copies.csv": "library/sources/copies.csv",
+        "Sources/loans.csv": "library/sources/loans.csv",
+        "Sources/renewals.csv": "library/sources/renewals.csv",
+        "Sources/Circulation handbook.md": "library/sources/Circulation handbook.md",
+        "Sources/Member services guide.md": "library/sources/Member services guide.md",
+        "Sources/copy bridge.csv": "library/sources/copy bridge.csv"
+      },
+      "input_sha256": "c1e946d0f199088f7a09d77460f4bbfa747a0d94140c55a2bd42106e33ce9c79",
+      "prompt_file": "library/prompts/loans.md",
+      "prompt_sha256": "ec6dd08eb0176df362d2e1359eff70941e7b96bdedd7add5203b8e0807297464",
+      "denied": []
+    },
+    "library-no-key": {
+      "version": "library-no-key.draft.1",
+      "role": "library-analyst",
+      "inputs": {
+        "Sources/titles.csv": "library/sources/titles.csv",
+        "Sources/copies.csv": "library/sources/copies.csv",
+        "Sources/loans.csv": "library/sources/loans.csv",
+        "Sources/renewals.csv": "library/sources/renewals.csv",
+        "Sources/Circulation handbook.md": "library/sources/Circulation handbook.md",
+        "Sources/Member services guide.md": "library/sources/Member services guide.md"
+      },
+      "input_sha256": "490259a12e391a6272f80e02e9b0936bda01812a522ba70997679f1202cec619",
+      "prompt_file": "library/prompts/loans.md",
+      "prompt_sha256": "ec6dd08eb0176df362d2e1359eff70941e7b96bdedd7add5203b8e0807297464",
+      "denied": [
+        "Sources/copy bridge.csv"
+      ]
+    }
+  }
+}

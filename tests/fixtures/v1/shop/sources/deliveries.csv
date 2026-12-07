@@ -1,0 +1,7 @@
+delivery_id,event_id,event_type,order_id,payment_id,refund_operation_id,amount
+d01,e01,payment_captured,o1,p1,,100
+d02,e02,payment_captured,o1,p2,,50
+d03,e03,refund_completed,o1,p1,r1,10
+d04,e04,refund_completed,o1,p1,r1,10
+d05,e05,refund_completed,o1,p1,r2,15
+d06,e06,refund_requested,o1,p1,r3,5

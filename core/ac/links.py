@@ -12,6 +12,18 @@ _DEST = re.compile(r'(?:\]\(|^ {0,3}\[[^\]\n]+\]:)\s*(?:<([^>\n]*)>|((?:[^\s()]|
                    r'|<([A-Za-z][A-Za-z0-9+.-]*:[^<>\s]*)>', re.M)
 _QUOTE = re.compile(r'^(?: {0,3}>[ \t]?)+')
 _CODE = re.compile(r'(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)', re.S)
+_SETEXT = re.compile(r'^ {0,3}(?:=+|-+)[ \t]*$')
+_BLOCK = re.compile(r'^ {0,3}(?:>|<[A-Za-z!/?]|\[[^\]]+\]:|#{1,6}(?:[ \t]|$)'
+                    r'|(?:[-+*]|[0-9]{1,9}[.)])(?:[ \t]|$)|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})')
+
+
+def _ends_fence(mark, fence):
+    return (mark and mark[1][0] == fence[0] and len(mark[1]) >= len(fence)
+            and not mark[2].strip())
+
+
+def _starts_fence(mark):
+    return mark and (mark[1][0] == "~" or "`" not in mark[2])
 
 
 def _destinations(text):
@@ -40,10 +52,9 @@ def _destinations(text):
             line = line[quote.end():]
         mark = _FENCE.match(line)
         if fence:
-            if (mark and mark[1][0] == fence[0] and len(mark[1]) >= len(fence)
-                    and not mark[2].strip()):
+            if _ends_fence(mark, fence):
                 fence = None
-        elif mark and (mark[1][0] == "~" or "`" not in mark[2]):
+        elif _starts_fence(mark):
             yield from flush()
             fence = mark[1]
         elif not line.strip():
@@ -53,12 +64,37 @@ def _destinations(text):
     yield from flush()
 
 
-def _anchors(raw):
-    from .records import _headings
+def _titles(lines):
+    from .records import _FENCE, _headings
 
+    # Keep ATX spelling and fenced-block handling consistent with locators.
+    atx = {number: heading.split(" ", 1)[1] for number, _, heading in _headings(lines)}
+    paragraph = []
+    fence = None
+    for number, line in enumerate(lines):
+        mark = _FENCE.match(line)
+        if fence:
+            if _ends_fence(mark, fence):
+                fence = None
+        elif _starts_fence(mark):
+            paragraph.clear()
+            fence = mark[1]
+        elif number in atx:
+            paragraph.clear()
+            yield atx[number]
+        elif _SETEXT.fullmatch(line):
+            if paragraph:
+                yield " ".join(paragraph)
+                paragraph.clear()
+        elif not line.strip() or _BLOCK.match(line):
+            paragraph.clear()
+        elif paragraph or not line.startswith(("    ", "\t")):
+            paragraph.append(line.strip())
+
+
+def _anchors(raw):
     used = set()
-    for _, _, heading in _headings(raw.decode("utf-8-sig").splitlines()):
-        title = heading.split(" ", 1)[1]
+    for title in _titles(raw.decode("utf-8-sig").splitlines()):
         title = re.sub(r'!?\[([^\]]*)\]\([^)]*\)', r'\1', title)
         title = re.sub(r'(?<!\w)(_+)([^\n]+?)\1(?!\w)', r'\2', title)
         base = re.sub(r'[^\w -]', '', unescape(title).lower()).replace(" ", "-")
@@ -93,13 +129,15 @@ def validate(ctx, additions, future):
     from .records import SchemaError
 
     anchors = {}
+    navigation = {}
     for i, addition in enumerate(additions):
+        source = addition["path"]
         for field in ("heading", "text"):
             for number, dest in enumerate(_destinations(addition[field]), 1):
                 if re.match(r"^(?:https?://|mailto:)", dest, re.I):
                     continue
                 try:
-                    target, fragment = _target(addition["path"], dest)
+                    target, fragment = _target(source, dest)
                     # append_sections already checked access for future files.
                     raw = future[target] if target in future else paths.read_bytes(ctx, target)
                     if fragment:
@@ -113,3 +151,7 @@ def validate(ctx, additions, future):
                                       "file and the heading anchor. If the anchor is unknown, give "
                                       "the path and exact heading as plain text.",
                                       "invalid_link") from None
+                if addition.get("purpose") == "navigation":
+                    section = "## " + addition["heading"]
+                    navigation.setdefault(source, {}).setdefault(section, set()).add(target)
+    return navigation

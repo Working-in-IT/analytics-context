@@ -1,0 +1,5 @@
+refund_id,payment_id,amount,refunded_at_utc,status
+r1,p1,20,2026-01-06T09:00:00Z,settled
+r2,p1,15,2026-01-07T09:00:00Z,settled
+r3,p9,5,2026-01-07T10:00:00Z,settled
+r4,,3,2026-01-07T11:00:00Z,settled

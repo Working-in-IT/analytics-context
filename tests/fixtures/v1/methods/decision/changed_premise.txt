@@ -1,0 +1,1 @@
+Using the supplied August note only, preview which rule Sales Daily should use in August 2026 UTC. No August owner decision exists in the supplied material. Explain the effect on the example and the exact remaining owner question. Keep this preview read-only; it does not depend on any previous writes.

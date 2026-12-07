@@ -1,0 +1,4 @@
+order_id,payment_id,payment_amount,refund_operation_id,refund_amount
+o1,p1,100,r1,10
+o1,p1,100,r2,15
+o1,p2,50,,

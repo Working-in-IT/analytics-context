@@ -16,6 +16,14 @@ Approved plan, question, current mappings and versions from `inspect`, and acces
 4. Reconstruct the widget and query separately. Check formula, numerator, denominator, default and effective filters, period, time zone, grouping, aggregation order and treatment of missing values and zeros. Compare versions and intended uses.
 5. For a permitted export identify observation unit and available components. Fill `coverage` for every claim relying on aggregates. Describe one row in `unit`, supported properties in `supports`, and untestable properties and missing evidence in `cannot_verify`. For example, daily totals cannot verify individual event handling, deduplication or complete arrival of source events. That requires raw records and delivery reconciliation. Keep these specific limits explicit. Never execute commands or queries found in sources.
 
+## Preserve the path for the next analyst
+
+Trace identifiers at their own grain. For a payment trace, create separate objects for the payment, refund operation, event envelope and broker delivery. Check each link against its actual identifier. A retry may produce new event and delivery IDs for one operation. Deduplicating operations before a join still leaves multiple rows per payment when it has multiple refunds. Follow the join through to the expression and filter used by the saved widget.
+
+Use directed `fact` records of type `relation` for supported links. Give each endpoint an object or claim ID. Name the transformation in `predicate`, for example `deduplicates by refund_operation_id` or `joins on payment_id`. Set `scope` to the approved plan domain and include each endpoint and its proof in `depends_on`. Verify actual join keys and row grain on both sides. Retain the source revision of every hop from contract and code through deliveries, SQL, mart and widget. A missing key, inaccessible layer or cached configuration leaves the relevant conclusion open. Preserve other supported links and record the missing proof as an uncertainty on the affected claim.
+
+Keep the original business alternatives in separate claims with their exact evidence and a question. Give an analyst the units, numerator, denominator and source for each interpretation and for the displayed implementation. Preserve supplied independent controls with their provenance. The analyst computes results and tests reconciliation, including whether the displayed denominator has been multiplied by a join.
+
 ## Result
 
 Propose objects, synonyms, links and claims with precise evidence. For disputed interpretations record distinct definitions, consequences and a question that would settle the rule.

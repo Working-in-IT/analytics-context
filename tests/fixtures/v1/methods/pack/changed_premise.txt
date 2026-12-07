@@ -1,0 +1,1 @@
+Prepare a portable Markdown handoff in this chat for the weekly Shop Web checkout brief for the week starting 2026-10-05 UTC. Consult both reports and the new owner ruling, all of which the recipient can see. Work independently from these granted files. This is a read-only comparison without previously saved state. Do not initialize a workspace, save a file or send anything.

@@ -15,6 +15,12 @@ Current user and recipient permissions, plan if available, question, accessible 
 3. During collection anchor claims to a relative path and either a unique section heading with its level or a line range. Check file and fragment versions through the core. Never invent hashes, times, replies or existing IDs. Preserve manual edits. Change knowledge only via the CLI under an approved plan, with full owner visibility and permission for every target.
 4. Check visibility across the entire evidence chain. Share only what the recipient may see. Never disclose even names, counts or hints about restricted materials. Omit direct links to files containing any inaccessible content. Never bypass restrictions by reading internal files directly.
 
+## Bind a source revision to the trace
+
+Register the permitted evidence fragment through `validate` and `apply`. In a new `inspect` copy its locator, `fragment_sha256` and `read_at` into a `fact` of type `source` as `locator`, `revision` and `observed_at`. Include the evidence ID in `depends_on`. Note the observed product or configuration version in the underlying evidence and describe its coverage in `limitations`. A local export describes its own snapshot. Verify live deployment, stream completeness and effective BI settings with independent evidence if they matter.
+
+Keep independent portions of the trace in separate writing groups so their provenance and permissions can be checked independently. Use a fresh record ID for a verified successor and link `previous` to the earlier fact. Preserve the earlier observation and recheck all current proof. After a successful write, reuse the exact run, group and request to confirm a safe replay. A stale fragment provides history until the affected path is checked again. In a fresh reader, check the permitted links, source versions and caveats with `assemble`. Report only the material the recipient can see.
+
 ## Result
 
 Give the evidence, scope and status of each visible conclusion. List unknowns, alternatives and outstanding human decisions separately.

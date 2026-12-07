@@ -5,20 +5,11 @@ import json
 import re
 import sqlite3
 
-from . import paths, records, workspace
+from . import facts, paths, records, workspace
 from .paths import Conflict, Invalid, canonical, digest, identifier, locked
 
 _CACHE = "cache/search.sqlite"
 _MANIFEST = "cache/search.json"
-
-
-def _links(row):
-    for field in ("subject", "object", "question_id", "choice", "rule_id", "uncertainty_id", "previous"):
-        if row.get(field):
-            yield row[field]
-    yield from row.get("depends_on", [])
-    yield from row.get("options", [])
-    yield from row.get("evidence", [])
 
 
 def _binding(ctx, saved, mixed):
@@ -36,20 +27,18 @@ def _binding(ctx, saved, mixed):
         public["text"] = text
         if not mixed:
             public["sha256"] = digest(raw)
-    except (Conflict, FileNotFoundError):
+    except (Conflict, FileNotFoundError, records.InvalidEncoding):
+        # Unavailable fragments make their own evidence stale.
         return public, False
     return public, True
 
 
 def projection(ctx):
     with locked(ctx):
-        visible = paths.visible(ctx)
-        hidden = paths.hidden_documents(ctx)
+        visible, authorized, hidden = paths._view(ctx)
         rows = {}
         for key, entry in sorted(visible.items()):
-            row = json.loads(paths.state_read(ctx, entry["file"]))
-            if row.get("id") != key:
-                raise Conflict("invalid_record")
+            row = authorized[key]
             evidence = row["kind"] == "evidence"
             if evidence or "definition" in row:
                 saved = row if evidence else row["definition"]
@@ -64,24 +53,8 @@ def projection(ctx):
                     row["freshness"] = "stale"
             rows[key] = row
 
-        # Drop dangling links transitively, including a rule whose decision is hidden.
-        # An inaccessible caveat invalidates its guarded claims. A hidden
-        # reopening likewise invalidates the older closure, leaving the issue open.
-        guards = defaultdict(set)
-        for key, entry in paths.registry(ctx).items():
-            if not isinstance(entry, dict):
-                continue
-            for guarded in entry.get("guards", []):
-                guards[guarded].add(key)
-        while True:
-            rules = {r["rule_id"] for r in rows.values() if r["kind"] == "decision"}
-            missing = [i for i, r in rows.items() if not guards[i].issubset(rows)
-                       or any(j not in rows for j in _links(r))
-                       or (r["kind"] == "claim" and "applies_to" in r and i not in rules)]
-            if not missing:
-                break
-            for i in missing:
-                del rows[i]
+        # Invalid fragment bindings can remove a premise of more than one row.
+        rows = facts.close_visibility(rows, visible)
 
         # The chosen alternative is a comparison link, not evidence for the new rule.
         for kind in ("claim", "decision", "uncertainty", "uncertainty_update"):
@@ -93,13 +66,32 @@ def projection(ctx):
                     deps.append(row["rule_id"])
                 if any(rows[i].get("freshness") == "stale" for i in deps):
                     row["freshness"] = "stale"
-        return paths.redact(ctx, rows)
+        _fact_freshness(rows)
+        return paths.redact(ctx, rows, blocked=hidden)
 
 
-def _walk(rows, seeds):
+def _fact_freshness(rows):
+    stale = {name for name, row in rows.items() if row.get("freshness") == "stale"}
+    following = defaultdict(set)
+    for name, row in rows.items():
+        if row["kind"] == "fact":
+            for ref in facts.proof_references(row):
+                following[ref].add(name)
+    pending = list(stale)
+    while pending:
+        new = following[pending.pop()] - stale
+        stale.update(new)
+        pending.extend(new)
+    for name in stale:
+        if rows[name]["kind"] == "fact":
+            rows[name]["freshness"] = "stale"
+
+
+def _walk(rows, seeds, *, required=None):
     graph = defaultdict(set)
     for i, row in rows.items():
-        for j in _links(row):
+        links = facts.references(row) if required is None else required[i]
+        for j in links:
             if j in rows:
                 graph[i].add(j)
                 graph[j].add(i)
@@ -147,20 +139,26 @@ def _select(rows, scope):
     here, elsewhere = set(), set()
     for row in rows.values():
         if "scope" in row:
-            (here if row["scope"] == label else elsewhere).update(_links(row))
+            (here if row["scope"] == label else elsewhere).update(facts.references(row))
     excluded = elsewhere - here
     return label, {i:r for i,r in rows.items()
                    if r.get("scope", label) == label and i not in excluded}
 
 
-def scoped_related(ctx, ids, scope):
+def scoped_related(ctx, ids, scope, *, select=None):
     with locked(ctx):
         rows = projection(ctx)
         if scope is not None:
             scope, rows = _select(rows, scope)
         if not ids or any(identifier(i) not in rows for i in ids):
             raise Invalid("denied")
-        return scope, [rows[p[-1]] for p in _walk(rows, sorted(set(ids)))]
+        required = None
+        if select:
+            required = facts.dependencies(rows, paths.registry(ctx))
+            rows = select(scope, rows, ids, required)
+            if set(ids) - rows.keys():
+                raise Invalid("denied")
+        return scope, [rows[p[-1]] for p in _walk(rows, sorted(set(ids)), required=required)]
 
 
 def related(ctx, ids, scope=None):
@@ -194,19 +192,23 @@ def _build(db, rows):
         names.extend((a, "alias") for a in r.get("aliases", []))
         db.executemany("INSERT INTO names VALUES(?,?,?)",
                        ((s.casefold(), i, why) for s, why in names if s))
-        db.executemany("INSERT INTO links VALUES(?,?)", ((i,j) for j in _links(r)))
+        db.executemany("INSERT INTO links VALUES(?,?)", ((i,j) for j in facts.references(r)))
         fields = [s for s, _ in names] + [r.get(k) for k in ("text","value","impact","relation","condition","missing_proof")]
         fields.extend([r.get("definition", {}).get("text"), *r.get("limitations", []),
                        *r.get("alternatives", [])])
         fields.append(r.get("reasoning"))
         for item in r.get("knowledge", []):
             fields.extend((item["text"], item["reasoning"]))
+        if r["kind"] == "fact":
+            payload = r["payload"]
+            fields.extend((payload.get("predicate"), payload.get("owner"), payload.get("source_type")))
+            fields.extend(payload.get("limitations", []))
         db.execute("INSERT INTO fragments VALUES(?,?)", (i, " ".join(filter(None, fields))))
     db.commit()
 
 
 def _version(ctx, rows):
-    return digest(canonical([3, ctx.plan_id, rows]))
+    return digest(canonical([6, ctx.plan_id, rows]))
 
 
 def rebuild(ctx, request):

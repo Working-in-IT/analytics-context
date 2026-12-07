@@ -1,0 +1,1 @@
+Read Eligible-buyers.sql and Payments.csv only. In this read-only review, explain what revision 3 checks and whether the archived jobs' repeated use of the function establishes who qualifies. Do not execute SQL or store any result.

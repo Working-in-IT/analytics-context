@@ -1,0 +1,30 @@
+{
+  "complete": true,
+  "entries": [
+    {
+      "path": "Sources",
+      "type": "directory",
+      "sha256": null
+    },
+    {
+      "path": "Sources/original definitions.md",
+      "type": "file",
+      "sha256": "f1b6630c62522f158ab911920c5a538c47727ae5db6f8d346990570003fde117"
+    },
+    {
+      "path": "Sources/report context.md",
+      "type": "file",
+      "sha256": "48153edde55d53daa15814614c6ab2bef6404c25095a11568210a2b3bd88f425"
+    },
+    {
+      "path": "Sources/weekly",
+      "type": "directory",
+      "sha256": null
+    },
+    {
+      "path": "Sources/weekly/daily.csv",
+      "type": "file",
+      "sha256": "2766dcc51532eaad8b2566e1ae069f5f772d4eba1d90024fa622d33a117b0390"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Archived widget state widget-r3: input net-r6; display SUM(net_revenue_cents).
+No refresh receipt or body for opaque_refund_total is supplied.

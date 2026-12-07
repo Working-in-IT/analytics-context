@@ -1,0 +1,7 @@
+{
+  "title": "Refund share",
+  "source": "refund_widget_mart",
+  "expression": "SUM(refund_amount) * 1.0 / NULLIF(SUM(payment_amount), 0)",
+  "filters": {"order_id": "o1"},
+  "saved_revision": "widget-24"
+}

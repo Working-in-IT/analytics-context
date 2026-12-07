@@ -1,0 +1,5 @@
+payment_id,capture_date_utc,status,test
+payment-a,2026-03-01,captured,false
+payment-b,2026-03-01,captured,false
+payment-c,2026-03-02,captured,false
+payment-t,2026-03-03,captured,true

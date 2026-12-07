@@ -1,6 +1,6 @@
 {
   "name": "analytics-context",
-  "version": "0.6.1",
+  "version": "1.0.0-alpha.1",
   "description": "Build a local analytics knowledge base, trace claims to sources, and share definitions and open questions with other agents.",
   "skills": "./skills/",
   "interface": {

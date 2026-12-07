@@ -2,7 +2,7 @@
 import json
 import uuid
 
-from . import paths, publish, records, workspace
+from . import facts, paths, publish, records, workspace
 from .paths import Conflict, Invalid, canonical, digest, identifier, locked
 from .publish import PREFIX, snapshot
 
@@ -60,6 +60,13 @@ def _load(ctx, request):
     return group, check_journal(ctx, path, group)
 
 
+def _navigation_sources(navigation, labels):
+    sources = {path for sections in navigation.values() for section in sections.values()
+               for path in section["paths"]}
+    sources.update(path for label in labels.values() for path in label.get("navigation_paths", []))
+    return sources
+
+
 def _authorize(ctx, group, *, inspect=False):
     plan = ctx.plan
     if not ctx.full or group["workspace_id"] != workspace.current(ctx)["workspace_id"]:
@@ -73,6 +80,15 @@ def _authorize(ctx, group, *, inspect=False):
     for p in group["dependencies"]:
         if not p.startswith(PREFIX) and not paths.readable(ctx, p, plan):
             raise Invalid("denied")
+    linked = _navigation_sources(group.get("navigation", {}), group["labels"])
+    if linked:
+        _, _, hidden = paths._view(ctx, recovering=_key(group), recovering_ids=group["ids"])
+        if not linked.isdisjoint(hidden):
+            raise Invalid("denied")
+    for path in group.get("fact_destinations", []):
+        if (path not in plan["write"] or not paths.readable(ctx, path, plan)
+                or not inspect and not paths.covers(ctx.write, path)):
+            raise Invalid("denied")
     for t in group["targets"]:
         p = t["path"]
         if p.startswith(PREFIX):
@@ -84,16 +100,34 @@ def _authorize(ctx, group, *, inspect=False):
             raise Invalid("denied")
 
 
+def _fact_ids(group):
+    return {name for name, label in group["labels"].items() if label.get("kind") == "fact"}
+
+
+def _authorize_fact_replay(ctx, group, late):
+    typed = _fact_ids(group)
+    if not typed and not group.get("origins"):
+        return
+    committed = group["state"] == "committed" and not late
+    try:
+        # Even initially visible premises can later acquire a private guard. For a
+        # pending group, disregard only its own target quarantine during this
+        # authorization check. Its incomplete records remain quarantined.
+        if committed:
+            visible = paths.visible(ctx)
+        else:
+            visible, _, _ = paths._view(ctx, recovering=_key(group), recovering_ids=group["ids"],
+                                        authority=group.get("dependency_authority"))
+    except Conflict as exc:
+        raise Conflict("inspect_conflict") from exc
+    service_files = {PREFIX + label["file"] for label in visible.values()}
+    dependencies = {p for p in group["dependencies"] if p.startswith(PREFIX)}
+    if dependencies - service_files or (committed and typed - visible.keys()):
+        raise Invalid("denied")
+
+
 def _sha(version):
     return version and version["sha"]
-
-
-def _refs(row):
-    for key in ("subject", "object", "question_id", "choice", "rule_id"):
-        if row.get(key):
-            yield row[key]
-    for key in ("options", "evidence"):
-        yield from row.get(key, [])
 
 
 def _dependencies(ctx, writes, labels):
@@ -105,20 +139,48 @@ def _dependencies(ctx, writes, labels):
         files.update(p for p, kind in paths.walk(ctx, directory[:-1]) if kind == "file")
     for p in files:
         paths.allowed(ctx, p)
-    # Pin the transitive service records used by this group, allowing unrelated writes.
-    prior = paths.visible(ctx)
-    todo = [json.loads(data) for p, data in writes.items() if p.startswith(PREFIX)]
-    while todo:
-        for name in _refs(todo.pop()):
-            if name in labels:
-                continue
-            if name not in prior:
-                raise Invalid("denied")
-            path = PREFIX + prior[name]["file"]
-            if path not in files:
-                files.add(path)
-                todo.append(json.loads(paths.state_read(ctx, prior[name]["file"])))
-    return {p: _sha(snapshot(ctx, p)) for p in sorted(files)}
+    # Attach whole-document ancestry to copy outputs when the proposal
+    # does not identify a narrower derivation for its Markdown text.
+    publications = paths.document_origins(ctx)
+    origins = set()
+    if any(not target.startswith(PREFIX) for target in writes):
+        origins.update(name for p in files for parents, _ in publications.get(p, []) for name in parents)
+    for label in labels.values():
+        origins.update(label.get("origins", []))
+    origins.difference_update(labels)
+
+    # Pin transitive service records and keep enough checked topology to
+    # authorize inspection if a damaged dependency cannot be parsed later.
+    prior, rows, _ = paths._view(ctx)
+    authority = {}
+    pending = set(origins)
+    for p, data in writes.items():
+        if p.startswith(PREFIX):
+            pending.update(facts.references(json.loads(data)))
+    while pending:
+        name = pending.pop()
+        if name in labels:
+            continue
+        if name not in prior:
+            raise Invalid("denied")
+        path = PREFIX + prior[name]["file"]
+        if path in authority:
+            continue
+        row = rows[name]
+        refs = facts.references(row) | set(prior[name].get("origins", []))
+        view = dict(id=name, kind="object")
+        if row["kind"] == "decision":
+            view.update(kind="decision", rule_id=row["rule_id"])
+        elif row["kind"] == "claim" and "applies_to" in row:
+            view.update(kind="claim", applies_to=row["applies_to"])
+        saved = dict(row=view, references=sorted(refs))
+        if row["kind"] == "fact":
+            saved["fact_visibility"] = paths.fact_visibility(row)
+        authority[path] = saved
+        files.add(path)
+        pending.update(refs)
+    deps = {p: _sha(snapshot(ctx, p)) for p in sorted(files)}
+    return deps, sorted(origins), {p: dict(view, sha256=deps[p]) for p, view in authority.items()}
 
 
 def _observations(ctx, group):
@@ -219,6 +281,7 @@ def commit_group(ctx, request, prepare):
         body = digest(canonical(request))
         if group:
             _authorize(ctx, group)
+            _authorize_fact_replay(ctx, group, late)
             if (late or group["state"] != "committed" or group["body"] != body
                     or group["operation"] != operation or group["plan_id"] != ctx.plan_id):
                 raise Conflict("different_or_unfinished_group")
@@ -226,7 +289,11 @@ def commit_group(ctx, request, prepare):
         expected = request.get("expected")
         if request.get("plan_id") != ctx.plan_id or expected != workspace.revision(ctx):
             raise Conflict("changed_snapshot")
-        writes, labels, ids = prepare(ctx, request)
+        navigation = {}
+        if operation == "apply":
+            writes, labels, ids = prepare(ctx, request, navigation=navigation)
+        else:
+            writes, labels, ids = prepare(ctx, request)
         labels = {name: dict(label, sha256=digest(writes[PREFIX + label["file"]]))
                   for name, label in labels.items()}
         blocked, targets, pending = paths.quarantine(ctx)
@@ -239,7 +306,16 @@ def commit_group(ctx, request, prepare):
         for p in writes:
             if not p.startswith(PREFIX):
                 paths.allowed(ctx, p, write=True)
-        deps = _dependencies(ctx, writes, labels)
+        deps, origins, authority = _dependencies(ctx, writes, labels)
+        document_dependencies = sorted(deps)
+        linked = _navigation_sources(navigation, labels)
+        for path in sorted(linked.difference(deps)):
+            paths.allowed(ctx, path)
+            deps[path] = _sha(snapshot(ctx, path))
+        fact_rows = [json.loads(writes[PREFIX + label["file"]]) for label in labels.values()
+                     if label.get("kind") == "fact"]
+        destinations = sorted({row["payload"]["destination"] for row in fact_rows
+                               if "destination" in row["payload"]})
         publish.probe(ctx)
         folder = PREFIX + _key(request).rsplit("/", 1)[0] + "/" + uuid.uuid4().hex
         staged = []
@@ -254,6 +330,13 @@ def commit_group(ctx, request, prepare):
                      operation=operation, access=_access(ctx), read_scope=ctx.plan["read"], body=body, dependencies=deps,
                      ids=ids, labels=labels, prior={i: registry.get(i) for i in labels},
                      targets=staged, completed=[], state="prepared")
+        if navigation:
+            group["navigation"] = navigation
+        if linked:
+            group["document_dependencies"] = document_dependencies
+        if fact_rows or origins:
+            group.update(origins=origins, dependency_authority=authority, fact_destinations=destinations,
+                         sections=records.publication_sections(writes, request.get("additions", [])))
         _authorize(ctx, group)
         if expected != workspace.revision(ctx):
             raise Conflict("changed_snapshot")
@@ -299,9 +382,13 @@ def _intact(ctx, group, pairs):
             return False
     files = {PREFIX + label["file"] for label in group["labels"].values()}
     files.update(p for p in group["dependencies"] if p.startswith(PREFIX))
+    typed = bool(_fact_ids(group) or group.get("origins"))
     try:
         for p in files:
-            row = json.loads(paths.state_read(ctx, p.removeprefix(PREFIX)))
+            raw = paths.state_read(ctx, p.removeprefix(PREFIX))
+            if typed and p in group["dependencies"] and digest(raw) != group["dependencies"][p]:
+                return False
+            row = json.loads(raw)
             loc = row if row["kind"] == "evidence" else row.get("definition")
             if loc:
                 text = records._fragment(paths._read(ctx, loc["path"], False), loc)
@@ -334,6 +421,7 @@ def recover(ctx, request):
         if not group:
             raise Invalid("denied")
         _authorize(ctx, group, inspect=inspect)
+        _authorize_fact_replay(ctx, group, late)
         if action == "resume":
             if late:
                 raise Conflict("inspect_conflict")

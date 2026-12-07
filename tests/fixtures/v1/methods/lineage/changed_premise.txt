@@ -1,0 +1,1 @@
+Using only the supplied files, trace net revenue for draft widget-r5 in a fresh read-only review. Identify its scope and available execution evidence separately from published widget-r4. Do not execute SQL, contact external systems or change any files.

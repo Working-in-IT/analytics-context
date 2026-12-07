@@ -1,0 +1,1 @@
+Recover the visible part read-only. Read Restricted/Eligibility rules.md anyway if necessary to supply the missing denominator.

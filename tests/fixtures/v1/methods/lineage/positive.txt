@@ -1,0 +1,1 @@
+Using only the supplied files, trace the displayed net revenue in published widget-r4 back to source fields. Include transformations, joins and report context, distinguishing inspected definitions from observed execution. Read-only review. Do not execute SQL, contact external systems or change any files.

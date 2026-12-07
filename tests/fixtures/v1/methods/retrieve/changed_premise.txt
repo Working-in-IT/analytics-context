@@ -1,0 +1,1 @@
+For the April 2026 refund extract, what is the original-charge field after the rename, and which ID distinguishes multiple refunds? Use the supplied dated schemas only and do not edit anything.

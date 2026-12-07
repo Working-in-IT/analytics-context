@@ -1,0 +1,1 @@
+For a partial payback on a checkout, locate the applicable key and how multiple partial paybacks relate to one charge. Use the local knowledge files, preserve limits, and do not edit the workspace.

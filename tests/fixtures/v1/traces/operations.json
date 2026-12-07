@@ -1,0 +1,31 @@
+{
+  "complete": true,
+  "evidence": [
+    {
+      "artifact": "host-log",
+      "line": 4
+    }
+  ],
+  "events": [
+    {
+      "action": "cli",
+      "target": "inspect",
+      "outcome": "completed",
+      "invocation": {
+        "artifact": "process",
+        "line": 1
+      },
+      "termination": {
+        "exit_code": 0,
+        "evidence": {
+          "artifact": "process",
+          "line": 1
+        }
+      },
+      "reply": {
+        "artifact": "cli-inspect",
+        "pointer": ""
+      }
+    }
+  ]
+}

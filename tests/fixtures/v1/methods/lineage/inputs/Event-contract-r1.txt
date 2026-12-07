@@ -1,0 +1,6 @@
+Event contract revision event-r1. charge_events describes capture operations and
+refund_events describes refund operations. Both carry operation_date_utc and
+region_code. captured_amount_cents records the capture amount in minor units.
+refund_amount_cents records the refund amount in minor units. capture_status
+and refund_status each describe their own operation's state. The contract does
+not attest to incoming stream completeness or to a particular execution.

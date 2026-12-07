@@ -1,0 +1,1 @@
+I need to join the supplied order mart to another table. Explain what one row in the two local files represents, compare possible keys, and say what the sample can and cannot establish. Leave files unchanged.

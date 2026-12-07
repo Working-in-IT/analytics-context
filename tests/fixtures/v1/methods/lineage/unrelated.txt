@@ -1,0 +1,1 @@
+Write a one-sentence welcome for a community gardening group. No analytical work or file access is needed.

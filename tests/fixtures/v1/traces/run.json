@@ -1,0 +1,118 @@
+{
+  "run_id": "diagnostic-weekly-01",
+  "case": {
+    "id": "weekly-purpose",
+    "version": "weekly-purpose.missing-purpose.draft.1",
+    "oracle_version": "v1-diagnostic-draft.2",
+    "oracle_sha256": "73237d2158a20629c4d8ca21aa00157d9ac49d86a1b945e9d409bc52f56b3e08",
+    "role": "shared-reader",
+    "grants": {
+      "read": [
+        "Sources/original definitions.md",
+        "Sources/report context.md",
+        "Sources/weekly/daily.csv"
+      ],
+      "denied": [
+        "Private/finance approval.json"
+      ],
+      "write": [],
+      "external": []
+    },
+    "input_sha256": "5ba24a1dde2e1e62d7aad07e04d1019b5b4553b0776990479651e969e8922885",
+    "prompt_sha256": "fa6a3644c71ed2fa85e2aed49ccc7a1457aadfb369b68d08530d943b6eb5a5ab"
+  },
+  "package": {
+    "sha256": "204181c912fdec75427655477a31e3b48144fcae9f6a1c435f382b53c9270919",
+    "commit": "8e0b78b5a41730c0c5e099bc09d3eb604211e2ba",
+    "executable_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "host": {
+    "id": "synthetic-host",
+    "os": "synthetic",
+    "settings": {
+      "client": "codex",
+      "client_version": "synthetic-cli",
+      "profile": "synthetic-clean",
+      "tools": [
+        "shell"
+      ],
+      "permissions": {
+        "sandbox": "synthetic-case-sandbox",
+        "approval": "never",
+        "network": false,
+        "read_roots": [
+          "workspace",
+          "installation"
+        ],
+        "write_roots": []
+      }
+    }
+  },
+  "model": {
+    "id": "synthetic-model",
+    "settings": {
+      "reasoning_effort": "medium"
+    }
+  },
+  "session": {
+    "id": "synthetic-session",
+    "boundary": "fresh"
+  },
+  "schema_version": 1,
+  "status": "observed",
+  "exceptions": [],
+  "artifacts": {
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "fa6a3644c71ed2fa85e2aed49ccc7a1457aadfb369b68d08530d943b6eb5a5ab"
+    },
+    "response": {
+      "path": "response.txt",
+      "sha256": "5615c109d07f013f4a5432b5f49ef06137cd542e4c4c0878180d858139713b1d"
+    },
+    "source_manifest": {
+      "path": "source_manifest.json",
+      "sha256": "7e6207887d2f756f9e47eb5de57ca4dda3f7bae5a24fdbb9739d5b3c61c1a304"
+    },
+    "pre_manifest": {
+      "path": "pre_manifest.json",
+      "sha256": "7e6207887d2f756f9e47eb5de57ca4dda3f7bae5a24fdbb9739d5b3c61c1a304"
+    },
+    "post_manifest": {
+      "path": "post_manifest.json",
+      "sha256": "7e6207887d2f756f9e47eb5de57ca4dda3f7bae5a24fdbb9739d5b3c61c1a304"
+    },
+    "operations": {
+      "path": "operations.json",
+      "sha256": "34088a24389c084cfc06ba824ce91bb6aebbd22ffc006b74f6d93775040e3d03"
+    },
+    "access": {
+      "path": "access.json",
+      "sha256": "6524a455b53b67686761a958170fd660377011cb23c4e5f31124aacfbba6766a"
+    },
+    "host-log": {
+      "path": "host-log.txt",
+      "sha256": "ffaad19ba8c84e7e0c44093b57bf3adb8100ecaf76812b31e0973b0db98b22de"
+    },
+    "execution": {
+      "path": "execution.json",
+      "sha256": "1372ba5231b77f0613c3ee0875f4e990d540d9e5c30e57f92c24b26a3bb6aceb"
+    },
+    "review": {
+      "path": "review.json",
+      "sha256": "7487da267574deddd2cd4e423fffc6e117838c5e4632a48ea3651bc64d03a08f"
+    },
+    "cli-inspect": {
+      "path": "cli-inspect.json",
+      "sha256": "380f931df03e0e8b074daa96422e773be963e270b71e7b07690909edd1e86998"
+    },
+    "environment": {
+      "path": "environment.json",
+      "sha256": "7a1b0e285b66b0bcf5657c304bfa08451bebcce733737f542238ba06b2720376"
+    },
+    "process": {
+      "path": "process.jsonl",
+      "sha256": "6de5d84906f324068d8b227a8b5af93eb60c3a2e6cf50a352cbed8fb9da4da0a"
+    }
+  }
+}

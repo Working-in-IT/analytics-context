@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "methods": [
+    {
+      "id": "demo",
+      "revision": 1,
+      "entries": ["collect"],
+      "trigger": "The circulation desk asks for a dated count",
+      "requires": ["circulation card", "week"],
+      "produces": "annotated circulation count",
+      "permission": "read",
+      "path": "library/demo.md",
+      "dependencies": [],
+      "collaborators": ["checker", "future"],
+      "cases": ["P01", "C01"],
+      "profiles": []
+    },
+    {
+      "id": "checker",
+      "revision": 2,
+      "entries": ["check"],
+      "trigger": "An annotation needs a check of the selected week",
+      "requires": ["annotated circulation count", "week"],
+      "produces": "week verification",
+      "permission": "read",
+      "path": "library/checker.md",
+      "dependencies": [],
+      "cases": [],
+      "profiles": []
+    }
+  ]
+}

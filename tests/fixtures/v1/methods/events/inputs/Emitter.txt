@@ -1,0 +1,6 @@
+Synthetic checkout publisher, Payments service, deployed contract revision 4.
+In the authorization branch, after issuer approval places a hold, publish payment_authorized with a new event_id and the payment_id.
+In the capture branch, after funds capture succeeds, publish payment_captured with a new event_id and the payment_id.
+On transport retry reuse event_id and issue a new delivery_id.
+Observed capture time for e-cap: 2026-04-04T10:12:00Z (producer clock).
+No checkout consumer identity or receipt trail is supplied.

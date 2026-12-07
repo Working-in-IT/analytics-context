@@ -1,0 +1,5 @@
+payout_id,payment_id,status
+payout-1,payment-a,settled
+payout-2,payment-a,settled
+payout-3,payment-b,pending
+payout-4,payment-t,settled

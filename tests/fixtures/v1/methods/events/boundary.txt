@@ -1,0 +1,1 @@
+Using only the local checkout contract, event sample and emitter excerpt, map the payment and checkout click steps. Cite the producer branches and distinguish the producer time, transport attempts and consumer observations. Explain where order linkage is supported and what remains unresolved. Leave the workspace unchanged.

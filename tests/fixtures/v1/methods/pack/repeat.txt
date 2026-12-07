@@ -1,0 +1,1 @@
+Independently prepare a portable Markdown handoff in this chat for the same weekly Shop Web checkout brief for the week starting 2026-10-05 UTC, using only the two reports supplied in this session. The recipient can see both. This read-only comparison does not rely on any previously saved packet. Do not initialize a workspace, save a file or send anything.

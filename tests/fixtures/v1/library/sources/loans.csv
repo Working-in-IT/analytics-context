@@ -1,0 +1,3 @@
+loan_id,circulation_copy_ref,reader_id,issued_on,returned_on
+loan-L01,circ-P6,reader-01,2026-10-25,2026-11-18
+loan-L02,circ-Q9,reader-02,2026-11-02,2026-11-09

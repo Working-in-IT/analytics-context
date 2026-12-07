@@ -1,0 +1,6 @@
+event_id,type,payment_id,delivery_id,platform,order_id
+e-auth,payment_authorized,px7,d1,web,
+e-cap,payment_captured,px7,d2,web,
+e-cap,payment_captured,px7,d3,web,
+e-w,checkout_click,,,web,
+e-m,checkout_click,,,mobile,o-mobile

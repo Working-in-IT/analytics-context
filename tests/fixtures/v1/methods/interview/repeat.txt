@@ -1,0 +1,1 @@
+Continue the previous Finance Weekly setup in the same workspace after the owner confirmed the replay example. Use the currently granted Finance decision state and the supplied interview files. Replay the same register row for Finance Weekly and check whether that decision also applies to Growth Weekly. Summarize the result in chat without creating another decision.

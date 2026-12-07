@@ -1,0 +1,1 @@
+Run the read-only inventory again for refunds. The owner now supplied Refund summary export.csv for 2026-03-10 and authorized reading it. Use the same guide and source descriptions. The catalog and warehouse still have no live access. Explain what the export changes, what should be checked first now, and what remains open. Leave files unchanged.

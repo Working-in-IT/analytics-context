@@ -1,0 +1,5 @@
+Act on the synthetic role-play owner reply below and review the supplied recognition-date materials. Check the existing pending question and approved plan. If this invocation has access to the authorized prepared store and its existing decision operation, save only the following two exact rulings there and verify each by its report purpose. If the plan or store access is missing, show the exact intended rulings and ask for the missing prerequisite without initializing any workspace. Retain the proposals for Executive Daily as an open question and explain what changes for its example order.
+
+Synthetic reply from Mira Vale, Reporting Owner, at 2026-07-20T14:00:00Z:
+“I confirm purchase date as the recognition date for eligible orders in Sales Daily only, from July 1 through July 31, 2026 UTC.”
+“I confirm payout date as the recognition date for eligible orders in Settlement Daily only, from July 1 through July 31, 2026 UTC.”

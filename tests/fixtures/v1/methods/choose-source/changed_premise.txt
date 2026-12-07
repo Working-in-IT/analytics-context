@@ -1,0 +1,1 @@
+Using only catalog.md, give a fresh read-only source recommendation for Order Operations to inspect the number of web orders in shipped status at June 30 close in UTC. Explain the candidates and exclusions. Do not query, compute the count or save anything.

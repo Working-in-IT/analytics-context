@@ -343,7 +343,7 @@ def state_files(ctx, rel):
     return [p for p, kind in walk(ctx, rel, internal=True) if kind == "file"]
 
 
-def quarantine(ctx):
+def quarantine(ctx, *, recovering=None):
     ids, targets, pending = set(), set(), {}
     for path in state_files(ctx, "runs"):
         if not path.endswith("/journal.json"):
@@ -358,14 +358,16 @@ def quarantine(ctx):
             remaining = group.get("quarantined_ids", [])
             if remaining:
                 ids.update(remaining)
-                targets.update(t["path"] for t in group["targets"])
+                if path != recovering:
+                    targets.update(t["path"] for t in group["targets"])
                 pending[path] = digest(raw)
             continue
         if "ids" not in group or "targets" not in group:
             raise Conflict("incomplete_journal")
         pending[path] = digest(raw)
         ids.update(group["ids"])
-        targets.update(t["path"] if isinstance(t, dict) else t for t in group["targets"])
+        if path != recovering:
+            targets.update(t["path"] if isinstance(t, dict) else t for t in group["targets"])
     return ids, targets, pending
 
 
@@ -380,12 +382,77 @@ def readable(ctx, rel, plan):
     return all(covers(g, rel) for g in (ctx.read, ctx.share, plan["read"]))
 
 
-def visible(ctx):
+def _mentions_hidden_document(value, blocked):
+    return any(path in value for path in blocked)
+
+
+def fact_visibility(row):
+    """Capture the private fields needed to repeat a fact's redaction check."""
+    keys, strings = set(), set()
+
+    def collect(value):
+        if isinstance(value, dict):
+            keys.update(value)
+            for item in value.values():
+                collect(item)
+        elif isinstance(value, list):
+            for item in value:
+                collect(item)
+        elif isinstance(value, str):
+            strings.add(value)
+
+    collect(row)
+    locations = []
+    if row["type"] == "source":
+        payload = row["payload"]
+        locations = [payload["locator"]["path"]]
+        if "destination" in payload:
+            locations.append(payload["destination"])
+    return dict(keys=sorted(keys), strings=sorted(strings), locations=locations)
+
+
+def _fact_hidden(ctx, plan, visibility, blocked):
+    return (not blocked.isdisjoint(visibility["keys"])
+            or any(_mentions_hidden_document(value, blocked) for value in visibility["strings"])
+            or any(path in blocked or not readable(ctx, path, plan)
+                   for path in visibility["locations"]))
+
+
+def _navigation_visibility(ctx, plan, rows, entries, blocked, navigation, pinned):
+    from .facts import close_visibility
+
+    # A linked section can make its page mixed without revoking an
+    # independent binding on that page or an unrelated output in the group.
+    while True:
+        before = len(blocked)
+        for destination, sources in navigation.items():
+            if any(path in blocked or not readable(ctx, path, plan) for path in sources):
+                blocked.add(destination)
+        allowed = {name: row for name, row in rows.items()
+                   if all(path not in blocked and readable(ctx, path, plan)
+                          for path in entries[name].get("navigation_paths", []))}
+        permitted = close_visibility(allowed, entries, pinned=pinned) if len(allowed) != len(rows) else rows
+        for name in rows.keys() - permitted.keys():
+            row = rows[name]
+            loc = row if row["kind"] == "evidence" else row.get("definition")
+            if loc:
+                blocked.add(loc["path"])
+        if len(blocked) == before:
+            return permitted
+
+
+def _view(ctx, *, recovering=None, recovering_ids=(), authority=None):
+    """Compute record and mixed-document visibility together."""
+    from .facts import close_visibility
+
     with locked(ctx):
         plan = ctx.plan
-        denied, blocked, _ = quarantine(ctx)
-        result = {}
-        for id_, entry in registry(ctx).items():
+        denied, blocked, _ = quarantine(ctx, recovering=recovering)
+        entries = registry(ctx)
+        rows, damaged = {}, {}
+        authority = authority or {}
+        recovering_ids = set(recovering_ids)
+        for id_, entry in entries.items():
             if id_ in denied or not isinstance(entry, dict):
                 continue
             deps = entry.get("paths")
@@ -393,11 +460,58 @@ def visible(ctx):
                 continue
             if entry.get("file") not in (f"records/{identifier(id_)}.json", f"decisions/{id_}.json"):
                 continue
-            if all(p not in blocked and readable(ctx, p, plan) for p in deps):
-                if entry.get("sha256") and digest(state_read(ctx, entry["file"])) != entry["sha256"]:
-                    raise Conflict("changed_record")
-                result[id_] = entry
-        return result
+            if not all(p not in blocked and readable(ctx, p, plan) for p in deps):
+                continue
+            try:
+                raw = state_read(ctx, entry["file"])
+            except FileNotFoundError:
+                raw = None
+            if raw is None or entry.get("sha256") and digest(raw) != entry["sha256"]:
+                saved = authority.get(STATE + "/" + entry["file"])
+                if (saved and saved["sha256"] == entry.get("sha256")
+                        and (entry.get("kind") != "fact" or "fact_visibility" in saved)):
+                    # Authorization of recovery uses the checked topology of the
+                    # original version. A changed payload cannot grant visibility.
+                    damaged[id_] = saved
+                    rows[id_] = saved["row"]
+                continue
+            row = json.loads(raw)
+            if row.get("id") != id_:
+                raise Conflict("invalid_record")
+            rows[id_] = row
+
+        for name, deps in document_dependencies(ctx).items():
+            if any(not readable(ctx, p, plan) for p in deps):
+                blocked.add(name)
+        publications = document_origins(ctx, recovering=recovering)
+        navigation = {path: set().union(*(sources for sources, _ in sections))
+                      for path, sections in navigation_sections(ctx, recovering=recovering).items()}
+        pinned = {i: observation["references"] for i, observation in damaged.items()}
+        if not ctx.full:
+            blocked.update(plan["write"])
+        while True:
+            before = len(blocked)
+            rows = close_visibility(rows, entries, pinned=pinned)
+            for name in entries.keys() - rows.keys() - recovering_ids:
+                if isinstance(entries[name], dict):
+                    blocked.update(entries[name].get("targets", []))
+            permitted = _navigation_visibility(ctx, plan, rows, entries, blocked, navigation, pinned)
+            for path, groups in publications.items():
+                if any(origins - permitted.keys() for origins, _ in groups):
+                    blocked.add(path)
+            hidden_facts = [name for name, row in rows.items() if row["kind"] == "fact"
+                            and _fact_hidden(ctx, plan, fact_visibility(row), blocked)]
+            hidden_facts.extend(name for name, saved in damaged.items()
+                                if name in rows and "fact_visibility" in saved
+                                and _fact_hidden(ctx, plan, saved["fact_visibility"], blocked))
+            if not hidden_facts and len(blocked) == before:
+                return {name: entries[name] for name in permitted}, permitted, blocked
+            for name in set(hidden_facts):
+                del rows[name]
+
+
+def visible(ctx):
+    return _view(ctx)[0]
 
 
 def document_dependencies(ctx):
@@ -407,7 +521,8 @@ def document_dependencies(ctx):
         if not path.endswith("/journal.json"):
             continue
         group = json.loads(state_read(ctx, path))
-        deps = {p for p in group["dependencies"] if not p.startswith(STATE + "/")}
+        deps = {p for p in group.get("document_dependencies", group["dependencies"])
+                if not p.startswith(STATE + "/")}
         for target in group["targets"]:
             name = target["path"]
             if not name.startswith(STATE + "/"):
@@ -415,19 +530,43 @@ def document_dependencies(ctx):
     return result
 
 
+def link_sections(sections):
+    return [(set(section["paths"]), {heading: section["sha256"]}) for heading, section in sections.items()]
+
+
+def navigation_sections(ctx, *, recovering=None):
+    result = {}
+    for path in state_files(ctx, "runs"):
+        if not path.endswith("/journal.json") or path == recovering:
+            continue
+        group = json.loads(state_read(ctx, path))
+        for name, sections in group.get("navigation", {}).items():
+            result.setdefault(name, []).extend(link_sections(sections))
+    return result
+
+
+def document_origins(ctx, *, recovering=None):
+    """Locate sections published from typed findings in committed or pending groups."""
+    result = {}
+    for path in state_files(ctx, "runs"):
+        if not path.endswith("/journal.json") or path == recovering:
+            continue
+        group = json.loads(state_read(ctx, path))
+        origins = set(group.get("origins", []))
+        origins.update(name for name, label in group["labels"].items()
+                       if label.get("kind") == "fact")
+        if not origins:
+            continue
+        sections = group.get("sections", {})
+        for target in group["targets"]:
+            name = target["path"]
+            if not name.startswith(STATE + "/"):
+                result.setdefault(name, []).append((origins, sections.get(name, {})))
+    return result
+
+
 def hidden_documents(ctx):
-    _, blocked, _ = quarantine(ctx)
-    plan = ctx.plan
-    for name, deps in document_dependencies(ctx).items():
-        if any(not readable(ctx, p, plan) for p in deps):
-            blocked.add(name)
-    permitted = visible(ctx)
-    for id_, entry in registry(ctx).items():
-        if id_ not in permitted:
-            blocked.update(entry.get("targets", []))
-    if not ctx.full:
-        blocked.update(ctx.plan["write"])
-    return blocked
+    return _view(ctx)[2]
 
 
 def allowed(ctx, rel, write=False):
@@ -455,9 +594,10 @@ def read_bytes(ctx, rel):
         return _read(ctx, rel, False)
 
 
-def redact(ctx, obj):
+def redact(ctx, obj, *, blocked=None):
     """Remove mixed-document locators, including their version and link metadata."""
-    blocked = hidden_documents(ctx)
+    if blocked is None:
+        blocked = hidden_documents(ctx)
 
     def clean(value):
         if isinstance(value, dict):
@@ -466,7 +606,7 @@ def redact(ctx, obj):
             return {k: clean(v) for k, v in value.items() if k not in blocked}
         if isinstance(value, list):
             return [clean(v) for v in value]
-        if isinstance(value, str) and any(path in value for path in blocked):
+        if isinstance(value, str) and _mentions_hidden_document(value, blocked):
             return None
         return value
 

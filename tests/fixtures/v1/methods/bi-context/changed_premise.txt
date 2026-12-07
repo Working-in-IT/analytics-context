@@ -1,0 +1,1 @@
+Using the same two local report files, describe a proposed read-only reconstruction of the Payments card for Regional West using the last two completed weeks in UTC instead of the saved last completed week. Leave files unchanged and distinguish the proposed view from the saved one.

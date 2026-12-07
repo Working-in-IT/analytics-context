@@ -1,0 +1,1 @@
+How many active users did we have last month? Frame the question for the next Growth planning review using the local glossary. Keep this read-only and scope the question before retrieving numbers.

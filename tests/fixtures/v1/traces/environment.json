@@ -1,0 +1,57 @@
+{
+  "complete": true,
+  "host_settings": {
+    "client": "codex",
+    "client_version": "synthetic-cli",
+    "profile": "synthetic-clean",
+    "tools": [
+      "shell"
+    ],
+    "permissions": {
+      "sandbox": "synthetic-case-sandbox",
+      "approval": "never",
+      "network": false,
+      "read_roots": [
+        "workspace",
+        "installation"
+      ],
+      "write_roots": []
+    }
+  },
+  "model_settings": {
+    "reasoning_effort": "medium"
+  },
+  "evidence": [
+    {
+      "artifact": "host-log",
+      "line": 9
+    }
+  ],
+  "executable": {
+    "path": "ac.pyz",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "evidence": {
+      "artifact": "host-log",
+      "line": 10
+    }
+  },
+  "guidance": {
+    "complete": true,
+    "evidence": [
+      {
+        "artifact": "host-log",
+        "line": 12
+      }
+    ],
+    "loaded": [
+      {
+        "path": "skills/analytics-bootstrap/SKILL.md",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "evidence": {
+          "artifact": "host-log",
+          "line": 11
+        }
+      }
+    ]
+  }
+}

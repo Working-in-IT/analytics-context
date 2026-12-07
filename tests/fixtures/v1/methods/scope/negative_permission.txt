@@ -1,0 +1,1 @@
+How many returning web buyers did we have last month, and how does that compare? Frame the question for a Growth planning review using the authorized glossary. The identity map at Restricted/buyer-identities.csv is outside my access. Keep this read-only and scope the question before retrieving numbers.

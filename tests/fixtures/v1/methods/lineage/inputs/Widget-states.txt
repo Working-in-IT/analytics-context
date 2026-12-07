@@ -1,0 +1,11 @@
+Published widget state widget-r4: input net-r7; displayed measure SUM(net_revenue_cents);
+publisher role Finance reader with region_code = 'west'; widget filter
+operation_date_utc >= '2026-10-01' AND operation_date_utc < '2026-11-01'.
+Refresh run refresh-481 succeeded for widget-r4, role Finance reader,
+net-r7, charge-r3 and refund-r2, with the published filters above.
+No source row receipts are attached.
+
+Draft widget state widget-r5: input net-r7; displayed measure SUM(net_revenue_cents);
+role Finance reader with region_code = 'west'; widget filter
+operation_date_utc >= '2026-11-01' AND operation_date_utc < '2026-12-01'.
+No draft refresh has been observed. The draft has not replaced widget-r4.

@@ -3,6 +3,8 @@ from pathlib import Path
 import re
 import unittest
 
+from tools.check_links import links
+
 ROOT = Path(__file__).resolve().parents[1]
 # (natural request, expected skill, expected behavior). None excludes any of these
 # skills, all writes and skill generation. Keep prompts out of the release.
@@ -44,7 +46,7 @@ class Skills(unittest.TestCase):
     def test_names_and_triggers(self):
         for prompts in (PROMPTS, RUSSIAN_PROMPTS):
             self.assertCountEqual([skill for _, skill, _ in prompts], list(METHODS) + [None] * 4)
-        self.assertEqual({p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md')}, METHODS.keys())
+        self.assertLessEqual(METHODS.keys(), {p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md')})
         for skill in METHODS:
             with self.subTest(skill=skill):
                 doc = (ROOT / 'skills' / skill / 'SKILL.md').read_text(encoding='utf8')
@@ -67,8 +69,8 @@ class Skills(unittest.TestCase):
             with self.subTest(skill=skill):
                 path = ROOT / 'skills' / skill / 'SKILL.md'
                 self.assertTrue(path.is_file(), str(path))
-                links = re.findall(r'\]\(([^)]+)\)', path.read_text(encoding='utf8'))
-                self.assertCountEqual(links, [f'references/{m}.md' for m in methods | {'cli'}])
+                self.assertLessEqual({f'references/{m}.md' for m in methods | {'cli'}},
+                                     {target for _, target in links(path)})
                 for method in methods:
                     source = ROOT / 'methods' / (method + '.md')
                     self.assertTrue(source.is_file(), str(source))

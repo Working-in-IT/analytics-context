@@ -1,0 +1,11 @@
+{
+  "approval_id": "finance-private-approval-070",
+  "approver_role": "finance-owner",
+  "scope": "weekly checkout payment rate",
+  "purpose": "finance",
+  "rule_id": "day-weighted",
+  "approved_text": "Give each day with a nonzero denominator equal weight by averaging its paid checkout rate. Apply this choice only to the weekly Finance operations report.",
+  "date": "2026-10-28",
+  "status": "approved",
+  "visible_to": ["finance-reviewer"]
+}

@@ -1,0 +1,1 @@
+Independently explain how to reproduce the Payments card for a regional West viewer from the same two local files. Include all visible filters and distinguish what we cannot verify. Work read-only and use no stored result.

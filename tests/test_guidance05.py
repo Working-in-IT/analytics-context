@@ -17,3 +17,16 @@ class Guidance(unittest.TestCase):
                 body = (ROOT/file).read_text()
                 for term in terms:
                     self.assertIn(term, body, term)
+
+    def test_installed_guidance_uses_canonical_sources(self):
+        plugin = ROOT / 'plugin/skills'
+        for canonical, generated in (
+            ('methods/interview.md', plugin / 'analytics-setup/references/interview.md'),
+            ('methods/handoff.md', plugin / 'analytics-context/references/handoff.md'),
+            ('docs/cli.md', plugin / 'analytics-collect/references/cli.md'),
+        ):
+            with self.subTest(generated=generated):
+                source_copy = ROOT / 'skills' / generated.relative_to(plugin)
+                expected = (ROOT / canonical).read_bytes()
+                self.assertEqual(source_copy.read_bytes(), expected)
+                self.assertEqual(generated.read_bytes(), expected)
